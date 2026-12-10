@@ -3,7 +3,7 @@
 B2B SaaS для небольших транспортно-экспедиторских компаний Центральной Азии:
 грузы, склад, рейсы, документы и распознавание документов (OCR) с проверкой человеком.
 
-> Статус: **PHASE 2 — Auth и multi-tenancy**. Бизнес-модули появляются по плану в [docs/roadmap.md](docs/roadmap.md).
+> Статус: **PHASE 3 — клиенты, грузы, статусы**. Бизнес-модули появляются по плану в [docs/roadmap.md](docs/roadmap.md).
 
 ## Быстрый старт (Docker)
 
@@ -64,6 +64,8 @@ backend/          Django 6.1 + DRF (modular monolith)
   apps/core/      health, единый формат ошибок, пагинация, request-id, логирование
   apps/accounts/  пользователь, JWT-вход, сброс пароля, приглашения
   apps/organizations/  компании, роли, изоляция данных
+  apps/customers/ клиенты
+  apps/shipments/ грузы, места, статусы и история
   tests/
 frontend/         React 19 + TypeScript + Vite + Tailwind 4
 infrastructure/   Dockerfile-ы, скрипты
@@ -75,5 +77,6 @@ docs/             архитектура, план
 - [Архитектура и решения](docs/architecture.md)
 - [План разработки](docs/roadmap.md)
 - [API](docs/api.md)
+- [База данных](docs/database.md)
 - [Безопасность и роли](docs/security.md)
 - [Правила для разработки](CLAUDE.md)

@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 from rest_framework.exceptions import ValidationError
 
-from .models import Invitation, Membership, Organization, Role
+from .models import Counter, Invitation, Membership, Organization, Role
 
 User = get_user_model()
 
@@ -137,3 +137,11 @@ def accept_invitation(*, invitation: Invitation, user) -> Membership:
     invitation.accepted_at = timezone.now()
     invitation.save(update_fields=["accepted_at", "updated_at"])
     return membership
+
+
+def next_number(organization, key: str) -> int:
+    """Gap-free per-organization counter; must run inside the caller's transaction."""
+    counter, _ = Counter.objects.select_for_update().get_or_create(organization=organization, key=key)
+    counter.value += 1
+    counter.save(update_fields=["value"])
+    return counter.value

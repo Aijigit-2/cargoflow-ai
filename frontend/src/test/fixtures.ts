@@ -1,0 +1,56 @@
+import type { Customer } from '@/types/customers'
+import type { Shipment } from '@/types/shipments'
+
+export const page = <T,>(results: T[]) => ({ data: { count: results.length, next: null, previous: null, results } })
+
+export const customer: Customer = {
+  id: 7,
+  name: 'Айгерим',
+  company_name: 'Ош Текстиль',
+  phone: '+996 555 000 111',
+  email: '',
+  country: 'KG',
+  city: 'Ош',
+  address: '',
+  notes: '',
+  is_active: true,
+  shipments_count: 1,
+  created_at: '2026-12-01T10:00:00Z',
+}
+
+export const shipment: Shipment = {
+  id: 42,
+  tracking_number: 'CF7K2M9QX4TB',
+  internal_number: 'S-000001',
+  customer: 7,
+  customer_name: 'Ош Текстиль',
+  description: 'Одежда, 3 мешка',
+  origin_city: 'Guangzhou',
+  destination_city: 'Бишкек',
+  weight_kg: '42.500',
+  volume_m3: '0.120',
+  pieces: 3,
+  price: '1500.00',
+  currency: 'KGS',
+  status: 'CREATED',
+  status_label: 'Создан',
+  planned_delivery_date: '2026-12-20',
+  created_at: '2026-12-10T09:00:00Z',
+  cargo_type: 'TEXTILE',
+  sender_name: 'Guangzhou Textile Co',
+  sender_phone: '',
+  recipient_name: 'Асель',
+  recipient_phone: '+996 700 111 222',
+  recipient_address: '',
+  origin_country: 'CN',
+  destination_country: 'KG',
+  length_cm: '60.0',
+  width_cm: '40.0',
+  height_cm: '50.0',
+  notes: '',
+  status_changed_at: '2026-12-10T09:00:00Z',
+  created_by_email: 'owner@example.com',
+  allowed_transitions: ['RECEIVED', 'CANCELLED'],
+  has_packages: false,
+  updated_at: '2026-12-10T09:00:00Z',
+}

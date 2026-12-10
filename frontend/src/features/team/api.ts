@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { api, toApiError } from '@/services/api'
+import { api } from '@/services/api'
+import { call } from '@/services/http'
 import type { Paginated } from '@/types/api'
 import type { StaffRole } from '@/types/auth'
 
@@ -25,13 +26,6 @@ export interface Invitation {
   revoked_at: string | null
 }
 
-async function call<T>(request: Promise<{ data: T }>): Promise<T> {
-  try {
-    return (await request).data
-  } catch (error) {
-    throw toApiError(error)
-  }
-}
 
 export function useMembers() {
   return useQuery({

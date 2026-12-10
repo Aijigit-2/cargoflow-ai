@@ -32,6 +32,8 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.accounts",
     "apps.organizations",
+    "apps.customers",
+    "apps.shipments",
 ]
 
 MIDDLEWARE = [
@@ -151,6 +153,10 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "RoleEnum": "apps.organizations.models.Role",
         "StaffRoleEnum": "apps.organizations.models.STAFF_ROLE_CHOICES",
+        "CurrencyEnum": "apps.organizations.models.Currency",
+        "CountryEnum": "apps.organizations.models.Country",
+        "RouteCountryEnum": "apps.organizations.models.RouteCountry",
+        "ShipmentStatusEnum": "apps.shipments.statuses.ShipmentStatus",
     },
 }
 
