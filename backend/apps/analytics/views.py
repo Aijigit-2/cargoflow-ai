@@ -5,6 +5,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.billing import services as billing
 from apps.organizations.models import STAFF_ROLES, Role
 from apps.organizations.permissions import OrganizationRolePermission
 from apps.organizations.tenancy import get_membership
@@ -29,6 +30,16 @@ class _AnalyticsView(APIView):
         return get_membership(self.request).organization
 
 
+class _PaidAnalyticsView(_AnalyticsView):
+    """Reports and exports are a plan feature (Business/Pro); the operational Dashboard is in every plan."""
+
+    required_roles = MANAGEMENT
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        billing.require_feature(self.organization, "has_analytics")
+
+
 class DashboardView(_AnalyticsView):
     """Operational numbers for every staff role. No money here."""
 
@@ -40,10 +51,8 @@ class DashboardView(_AnalyticsView):
         return Response(DashboardSerializer(data).data)
 
 
-class ReportView(_AnalyticsView):
+class ReportView(_PaidAnalyticsView):
     """Analytics for the owner and managers."""
-
-    required_roles = MANAGEMENT
 
     @extend_schema(parameters=PERIOD_PARAMS, responses=ReportSerializer)
     def get(self, request):
@@ -51,9 +60,7 @@ class ReportView(_AnalyticsView):
         return Response(ReportSerializer(data).data)
 
 
-class ShipmentsExportView(_AnalyticsView):
-    required_roles = MANAGEMENT
-
+class ShipmentsExportView(_PaidAnalyticsView):
     @extend_schema(parameters=PERIOD_PARAMS, responses={(200, "text/csv"): OpenApiTypes.STR})
     def get(self, request):
         period = parse_period(request.query_params)

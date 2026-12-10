@@ -35,7 +35,10 @@ test('manager creates a customer from the list page', async () => {
 })
 
 test('dispatcher sees customers read-only', async () => {
-  vi.spyOn(api, 'get').mockResolvedValue(page([customer]))
+  vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+    if (url === '/billing/subscription/') throw new Error('not needed here')
+    return page([customer])
+  })
   renderRoute('/customers', makeUser('DISPATCHER'))
   expect(await screen.findByText('Айгерим')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Новый клиент/ })).not.toBeInTheDocument()

@@ -95,6 +95,11 @@ export const routes: RouteObject[] = [
         element: onlyFor(['OWNER', 'MANAGER']),
         children: [{ index: true, ...page(() => import('@/pages/TeamPage'), (m) => m.TeamPage) }],
       },
+      {
+        path: 'subscription',
+        element: onlyFor(['OWNER']),
+        children: [{ index: true, ...page(() => import('@/pages/billing/SubscriptionPage'), (m) => m.SubscriptionPage) }],
+      },
       { path: 'system', ...page(() => import('@/pages/SystemStatusPage'), (m) => m.SystemStatusPage) },
     ],
   },

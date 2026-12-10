@@ -1,0 +1,9 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p>Компания: <strong>{{ subscription.organization }}</strong>. Сейчас: {{ subscription.plan }} ({{ subscription.get_status_display }}).</p>
+<p>Записывайте только полученную оплату. Будет создан оплаченный счёт и продлён период.</p>
+<form method="post">{% csrf_token %}
+  {{ form.as_p }}
+  <input type="submit" class="default" value="Записать оплату и активировать">
+</form>
+{% endblock %}

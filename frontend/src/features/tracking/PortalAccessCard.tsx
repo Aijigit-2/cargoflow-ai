@@ -9,6 +9,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { TextField } from '@/components/ui/Field'
 import { FormAlert } from '@/components/ui/FormAlert'
 import { Spinner } from '@/components/ui/Spinner'
+import { useFeature } from '@/features/billing/api'
 import { formatDate } from '@/utils/format'
 import { applyApiErrors } from '@/utils/formErrors'
 
@@ -21,6 +22,7 @@ type Values = z.infer<typeof schema>
 /** Who of this customer can sign in to the client portal (OWNER/MANAGER only). */
 export function PortalAccessCard({ customerId, customerActive }: { customerId: number; customerActive: boolean }) {
   const { access, invite, revokeMember, revokeInvitation } = usePortalAccess(customerId)
+  const portalInPlan = useFeature('has_client_portal')
   const [message, setMessage] = useState<{ tone: 'error' | 'success'; text: string } | null>(null)
   const [revoking, setRevoking] = useState<{ kind: 'member' | 'invitation'; id: number; email: string } | null>(null)
   const {
@@ -56,7 +58,9 @@ export function PortalAccessCard({ customerId, customerActive }: { customerId: n
       <p className="mb-3 text-sm text-muted">
         Клиент увидит только свои грузы, их статусы и документы, которые вы откроете для него.
       </p>
-      {customerActive ? (
+      {portalInPlan === false ? (
+        <p className="text-sm text-muted">Кабинет клиента не входит в текущий тариф. Его включают тарифы Business и Pro.</p>
+      ) : customerActive ? (
         <form onSubmit={onSubmit} noValidate className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-start">
           <TextField label="Email клиента" type="email" {...register('email')} error={errors.email?.message} />
           <Button type="submit" loading={invite.isPending} className="sm:mt-6">
