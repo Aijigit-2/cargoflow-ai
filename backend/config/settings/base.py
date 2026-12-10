@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "apps.shipments",
     "apps.warehouse",
     "apps.trips",
+    "apps.documents",
 ]
 
 MIDDLEWARE = [
@@ -119,6 +120,12 @@ STORAGES = {
 }
 MAX_UPLOAD_SIZE_MB = env.int("MAX_UPLOAD_SIZE_MB", default=15)
 MAX_PHOTO_SIZE_MB = env.int("MAX_PHOTO_SIZE_MB", default=10)
+MAX_DOCUMENT_SIZE_MB = env.int("MAX_DOCUMENT_SIZE_MB", default=15)
+MAX_DOCUMENT_PAGES = env.int("MAX_DOCUMENT_PAGES", default=10)
+
+# --- OCR (used only by the ocr-worker) ---
+OCR_LANG = env("OCR_LANG", default="ru")  # PaddleOCR Cyrillic model; also reads Latin
+OCR_DPI = env.int("OCR_DPI", default=200)
 # Host the browser uses to reach S3 (presigned URLs are signed for this host). Defaults to S3_ENDPOINT_URL.
 S3_PUBLIC_ENDPOINT_URL = env("S3_PUBLIC_ENDPOINT_URL", default=None)
 DATA_UPLOAD_MAX_MEMORY_SIZE = MAX_UPLOAD_SIZE_MB * 1024 * 1024
@@ -165,6 +172,8 @@ SPECTACULAR_SETTINGS = {
         "TripStatusEnum": "apps.trips.statuses.TripStatus",
         "TripActionEnum": "apps.trips.serializers.ACTION_CHOICES",
         "WarehouseEventTypeEnum": "apps.warehouse.models.WarehouseEventType",
+        "DocumentTypeEnum": "apps.documents.models.DocumentType",
+        "DocumentStatusEnum": "apps.documents.models.DocumentStatus",
     },
 }
 

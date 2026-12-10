@@ -8,13 +8,14 @@ ALLOWED_IMAGE_FORMATS = {"JPEG": ("image/jpeg", "jpg"), "PNG": ("image/png", "pn
 MAX_IMAGE_PIXELS = 40_000_000  # ~ 7700×5200; protects against decompression bombs
 
 
-def validate_image(upload) -> tuple[str, str]:
+def validate_image(upload, max_size_mb: int | None = None) -> tuple[str, str]:
     """Check size and real image format. Returns (content_type, extension)."""
-    limit = settings.MAX_PHOTO_SIZE_MB * 1024 * 1024
+    max_size_mb = max_size_mb or settings.MAX_PHOTO_SIZE_MB
+    limit = max_size_mb * 1024 * 1024
     if upload.size == 0:
         raise ValidationError({"file": "Файл пустой."}, code="empty_file")
     if upload.size > limit:
-        raise ValidationError({"file": f"Файл больше {settings.MAX_PHOTO_SIZE_MB} МБ."}, code="file_too_large")
+        raise ValidationError({"file": f"Файл больше {max_size_mb} МБ."}, code="file_too_large")
     try:
         upload.seek(0)
         with Image.open(upload) as image:

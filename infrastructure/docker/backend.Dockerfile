@@ -21,6 +21,18 @@ USER app
 EXPOSE 8000
 CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
 
+# OCR worker: same code, plus PaddlePaddle + PaddleOCR (CPU). Consumes only the "ocr" queue.
+# OCR models are downloaded on first use into the volume mounted at /home/app/.paddlex.
+FROM base AS ocr
+COPY requirements/ requirements/
+RUN --mount=type=secret,id=extra_ca,required=false \
+    if [ -f /run/secrets/extra_ca ]; then export PIP_CERT=/run/secrets/extra_ca; fi; \
+    pip install -r requirements/ml.txt
+COPY . .
+RUN mkdir -p /home/app/.paddlex && chown app:app /home/app/.paddlex
+USER app
+CMD ["celery", "-A", "config", "worker", "-l", "info", "-Q", "ocr", "--concurrency", "1"]
+
 FROM base AS prod
 COPY requirements/ requirements/
 RUN --mount=type=secret,id=extra_ca,required=false \
