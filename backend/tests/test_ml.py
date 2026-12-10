@@ -64,3 +64,18 @@ def test_cer_and_wer():
     assert cer("abcd", "abed") == 0.25
     assert wer("gross weight 12 kg", "gross weigth 12 kg") == 0.25
     assert cer("", "x") == 1.0
+
+
+def test_evaluate_ocr_command_on_text_pdf(tmp_path, settings):
+    """The evaluation command works end to end (here on a generated PDF — a smoke test, not a quality metric)."""
+    from io import StringIO
+
+    from django.core.management import call_command
+
+    from .documents_helpers import text_pdf
+
+    (tmp_path / "sample.pdf").write_bytes(text_pdf(["Packing list", "Gross weight 10 kg"]))
+    (tmp_path / "sample.txt").write_text("Packing list\nGross weight 10 kg", encoding="utf-8")
+    out = StringIO()
+    call_command("evaluate_ocr", str(tmp_path), stdout=out)
+    assert "CER 0.000" in out.getvalue()

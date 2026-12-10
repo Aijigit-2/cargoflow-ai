@@ -3,7 +3,7 @@
 PostgreSQL 16. Все даты — `timestamptz` (UTC), отображение в `Asia/Bishkek`. Деньги — `numeric(12,2)` + валюта.
 Единицы: размеры **см**, вес **кг**, объём **м³** = Д × Ш × В / 1 000 000, округление half-up до 0,001.
 
-Статус: PHASE 4. Таблицы следующих фаз (склад, рейсы, документы, OCR, трекинг, уведомления, подписки) добавляются по мере работы.
+Статус: PHASE 5. Таблицы следующих фаз (склад, рейсы, документы, OCR, трекинг, уведомления, подписки) добавляются по мере работы.
 
 ## ER-диаграмма
 
@@ -28,6 +28,11 @@ erDiagram
     TRIP ||--o{ TRIP_SHIPMENT : "состав"
     SHIPMENT ||--o{ TRIP_SHIPMENT : "в рейсах"
     TRIP ||--o{ TRIP_STATUS_EVENT : "история"
+    ORGANIZATION ||--o{ DOCUMENT : "документы"
+    SHIPMENT |o--o{ DOCUMENT : "документы груза"
+    DOCUMENT ||--o{ DOCUMENT_PAGE : "страницы"
+    DOCUMENT ||--o| OCR_RESULT : "текст"
+    DOCUMENT ||--o{ EXTRACTED_FIELD : "найденные поля"
 
     ORGANIZATION {
         bigint id PK
@@ -151,6 +156,32 @@ erDiagram
         varchar to_status
         varchar comment
     }
+    DOCUMENT {
+        bigint id PK
+        bigint organization_id FK
+        varchar file "ключ в приватном бакете"
+        varchar original_name
+        varchar sha256
+        varchar doc_type
+        float doc_type_confidence
+        varchar status
+        bigint shipment_id FK
+        jsonb confirmed_data "что подтвердил человек"
+    }
+    OCR_RESULT {
+        bigint document_id FK
+        varchar engine
+        text text
+        jsonb lines
+        float mean_confidence
+    }
+    EXTRACTED_FIELD {
+        bigint document_id FK
+        varchar name
+        varchar value
+        float confidence
+        jsonb bbox
+    }
     STATUS_EVENT {
         bigint id PK
         bigint organization_id FK
@@ -180,6 +211,10 @@ erDiagram
 | trip | UNIQUE (organization, number); CHECK planned_arrival ≥ planned_departure; лимиты > 0 |
 | trip_shipment | **UNIQUE (shipment) WHERE is_active** — груз не может быть в двух активных рейсах; CHECK не (is_active и removed_at) |
 | trip_shipment → shipment | `PROTECT` — груз из рейса не удаляется |
+| document | CHECK size > 0; индекс (organization, sha256) — подсказка о дубликате |
+| document_page | UNIQUE (document, number) |
+| extracted_field | UNIQUE (document, name) |
+| document → shipment | `SET_NULL` |
 
 ## Индексы
 

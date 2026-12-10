@@ -28,7 +28,7 @@ class PaddleOcrEngine:
             import paddleocr
             from paddleocr import PaddleOCR
         except ImportError as exc:
-            raise OcrUnavailable("PaddleOCR не установлен — OCR работает только в образе ocr-worker.") from exc
+            raise OcrUnavailable(f"PaddleOCR не запускается ({exc}). OCR работает только в образе ocr-worker.") from exc
         self.version = f"paddleocr {paddleocr.__version__}"
         try:
             # Document orientation/unwarping models are off: scans of forms are usually upright,

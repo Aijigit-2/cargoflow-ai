@@ -1,4 +1,4 @@
-import { Activity, Contact, LogOut, Package, Route, Truck, Users, Warehouse } from 'lucide-react'
+import { Activity, Contact, FileScan, LogOut, Package, Route, Truck, Users, Warehouse } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 
 import { useAuth } from '@/features/auth/AuthContext'
@@ -8,6 +8,7 @@ const navItems: { to: string; label: string; icon: typeof Activity; roles?: Role
   { to: '/shipments', label: 'Грузы', icon: Package },
   { to: '/warehouse', label: 'Склад', icon: Warehouse },
   { to: '/trips', label: 'Рейсы', icon: Route },
+  { to: '/documents', label: 'Документы', icon: FileScan, roles: ['OWNER', 'MANAGER', 'DISPATCHER'] },
   { to: '/customers', label: 'Клиенты', icon: Contact },
   { to: '/team', label: 'Команда', icon: Users, roles: ['OWNER', 'MANAGER'] },
   { to: '/system', label: 'Статус системы', icon: Activity },

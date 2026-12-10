@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 
 import { Button } from './Button'
 
@@ -10,9 +10,10 @@ interface ConfirmDialogProps {
   loading?: boolean
   onConfirm: () => void
   onCancel: () => void
+  children?: ReactNode
 }
 
-export function ConfirmDialog({ open, title, description, confirmLabel, loading, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, title, description, confirmLabel, loading, onConfirm, onCancel, children }: ConfirmDialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -35,6 +36,7 @@ export function ConfirmDialog({ open, title, description, confirmLabel, loading,
         {title}
       </h2>
       <p className="mt-2 text-sm text-muted">{description}</p>
+      {children && <div className="mt-3">{children}</div>}
       <div className="mt-5 flex justify-end gap-2">
         <Button variant="secondary" onClick={onCancel} disabled={loading}>
           Отмена

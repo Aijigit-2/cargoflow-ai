@@ -21,7 +21,8 @@ CURRENCIES = {
 PATTERNS = {
     "document_number": [
         (
-            r"(?:invoice|инвойс|сч[её]т(?:[- ]фактура)?|cmr|накладная|packing list)\s*(?:no\.?|number|№|#)\s*[:.]?\s*"
+            r"(?:invoice|инвойс|сч[её]т(?:[- ]фактура)?|cmr|накладная|packing list|упаковочный лист)"
+            r"\s*(?:no\.?|number|№|#)\s*[:.]?\s*"
             r"([a-zа-я0-9][a-zа-я0-9\-/]{1,30})",
             LABELLED,
         ),
