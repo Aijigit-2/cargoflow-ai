@@ -5,6 +5,7 @@ from django.db.models import Max, Sum
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
+from apps.audit.services import Action, record
 from apps.billing import services as billing
 from apps.notifications import services as notifications
 from apps.organizations.services import next_number
@@ -60,13 +61,14 @@ def update_shipment(*, shipment: Shipment, **data) -> Shipment:
     return shipment
 
 
-def delete_shipment(shipment: Shipment) -> None:
+def delete_shipment(shipment: Shipment, actor=None) -> None:
     """Only a freshly created shipment (no operations yet) can be deleted; otherwise it must be cancelled."""
     if shipment.status != ShipmentStatus.CREATED or shipment.status_events.count() > 1:
         raise ValidationError(
             {"detail": "Груз уже в работе. Удалить нельзя — отмените его, чтобы сохранить историю."},
             code="shipment_in_progress",
         )
+    record(shipment.organization, actor, Action.SHIPMENT_DELETED, shipment, label=shipment.internal_number)
     shipment.delete()
 
 

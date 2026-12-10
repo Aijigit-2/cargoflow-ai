@@ -11,6 +11,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
+from apps.audit.services import Action, record
 from apps.billing import services as billing
 from apps.shipments.services import create_shipment
 from ml import pipeline
@@ -176,8 +177,9 @@ def reprocess(document: Document) -> Document:
     document = Document.objects.select_for_update().get(pk=document.pk)
     stale = document.status == S.PROCESSING and (timezone.now() - document.updated_at).total_seconds() > STALE_SECONDS
     if document.status not in (S.FAILED, S.NEEDS_REVIEW) and not stale:
-        raise ValidationError({"detail": "Повторно распознать можно только документ с ошибкой или на проверке."},
-                              code="cannot_reprocess")  # fmt: skip
+        raise ValidationError(
+            {"detail": "Повторно распознать можно только документ с ошибкой или на проверке."}, code="cannot_reprocess"
+        )
     document.status = S.QUEUED
     document.save(update_fields=["status", "updated_at"])
     _enqueue(document)
@@ -218,6 +220,15 @@ def confirm_document(*, document, user, doc_type, shipment_data=None, shipment=N
     document.reviewed_by = user
     document.reviewed_at = timezone.now()
     document.save()
+    record(
+        document.organization,
+        user,
+        Action.DOCUMENT_CONFIRMED,
+        document,
+        label=document.original_name,
+        shipment=shipment.internal_number,
+        created_shipment=shipment_data is not None,
+    )
     return document
 
 
@@ -231,23 +242,41 @@ def reject_document(*, document, user, comment) -> Document:
     document.reviewed_by = user
     document.reviewed_at = timezone.now()
     document.save()
+    record(
+        document.organization,
+        user,
+        Action.DOCUMENT_REJECTED,
+        document,
+        label=document.original_name,
+        comment=document.review_comment,
+    )
     return document
 
 
-def set_client_visibility(document: Document, visible: bool) -> Document:
+def set_client_visibility(document: Document, visible: bool, actor=None) -> Document:
     """Share the original file with the shipment's client (portal). Off by default: documents carry prices."""
     if visible and document.shipment_id is None:
         raise ValidationError({"detail": "Сначала привяжите документ к грузу."}, code="document_without_shipment")
     document.visible_to_client = visible
     document.save(update_fields=["visible_to_client", "updated_at"])
+    record(
+        document.organization,
+        actor,
+        Action.DOCUMENT_SHARED,
+        document,
+        label=document.original_name,
+        visible_to_client=visible,
+    )
     return document
 
 
-def delete_document(document: Document) -> None:
+def delete_document(document: Document, actor=None) -> None:
     if document.status in (S.CONFIRMED, S.PROCESSING):
-        raise ValidationError({"detail": "Подтверждённый или обрабатываемый документ удалить нельзя."},
-                              code="document_locked")  # fmt: skip
+        raise ValidationError(
+            {"detail": "Подтверждённый или обрабатываемый документ удалить нельзя."}, code="document_locked"
+        )
     keys = [document.file.name, *document.pages.values_list("preview", flat=True)]
+    record(document.organization, actor, Action.DOCUMENT_DELETED, document, label=document.original_name)
     document.delete()
     for key in keys:
         transaction.on_commit(lambda k=key: default_storage.delete(k))

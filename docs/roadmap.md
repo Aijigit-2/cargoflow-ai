@@ -20,7 +20,7 @@
 | 6. Client portal ✅ | 9 | Кабинет клиента + публичная страница по токену, rate limit, отключение владельцем |
 | 7. Notifications + Analytics ✅ | 10 | Celery-уведомления (in-app, email) с dedup; KPI и графики из БД |
 | 8. Subscriptions ✅ | 10 | Plan/Subscription/trial/лимиты, ручная активация |
-| 9. Quality + Production | 11 | Security review, оптимизация запросов, prod-compose + Nginx, бэкапы, деплой на VPS |
+| 9. Quality + Production ✅ (деплой на реальный VPS — владельцем, по docs/deployment.md) | 11 | Security review, оптимизация запросов, prod-compose + Nginx, бэкапы, деплой на VPS |
 | Пилот + диплом | 12 | Демо-сценарий, seed_demo, пояснительная записка |
 
 ## PHASE 1 — что именно будет сделано

@@ -11,6 +11,8 @@ from django.utils import timezone
 from django.utils.text import slugify
 from rest_framework.exceptions import ValidationError
 
+from apps.audit.services import Action, record
+
 from .models import Counter, Invitation, Membership, Organization, Role
 
 User = get_user_model()
@@ -63,6 +65,15 @@ def update_membership(*, membership: Membership, actor_membership: Membership, r
     if is_active is not None:
         membership.is_active = is_active
     membership.save(update_fields=["role", "is_active", "updated_at"])
+    record(
+        membership.organization,
+        actor_membership.user,
+        Action.MEMBER_CHANGED,
+        membership,
+        label=membership.user.email,
+        role=membership.role,
+        is_active=membership.is_active,
+    )
     return membership
 
 
@@ -104,6 +115,7 @@ def create_invitation(*, organization, invited_by, email: str, role: str, custom
     except IntegrityError:
         raise ValidationError({"email": "Приглашение на этот email уже отправлено."}, code="already_invited") from None
 
+    record(organization, invited_by, Action.INVITATION_CREATED, invitation, label=email, role=role)
     transaction.on_commit(lambda: _send_invitation_email(invitation))
     return invitation
 
@@ -123,11 +135,12 @@ def _send_invitation_email(invitation: Invitation) -> None:
     )
 
 
-def revoke_invitation(invitation: Invitation) -> None:
+def revoke_invitation(invitation: Invitation, actor=None) -> None:
     if invitation.accepted_at:
         raise ValidationError({"detail": "Приглашение уже принято."}, code="already_accepted")
     invitation.revoked_at = timezone.now()
     invitation.save(update_fields=["revoked_at", "updated_at"])
+    record(invitation.organization, actor, Action.INVITATION_REVOKED, invitation, label=invitation.email)
 
 
 def get_open_invitation(token: str) -> Invitation | None:
@@ -160,6 +173,14 @@ def accept_invitation(*, invitation: Invitation, user) -> Membership:
         membership.save(update_fields=["role", "customer", "is_active", "updated_at"])
     invitation.accepted_at = timezone.now()
     invitation.save(update_fields=["accepted_at", "updated_at"])
+    record(
+        invitation.organization,
+        user,
+        Action.INVITATION_ACCEPTED,
+        invitation,
+        label=invitation.email,
+        role=invitation.role,
+    )
     return membership
 
 

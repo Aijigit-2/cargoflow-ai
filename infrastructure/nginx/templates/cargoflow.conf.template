@@ -1,0 +1,92 @@
+# Rendered at container start by the nginx image (envsubst) from DOMAIN, FILES_DOMAIN, MAX_BODY_SIZE in .env.prod.
+# Certificates: /etc/letsencrypt/live/${DOMAIN}/ — one certificate for both names (see docs/deployment.md).
+
+# Docker DNS, re-resolved every 10 s: a recreated backend container gets a new IP without restarting Nginx.
+resolver 127.0.0.11 valid=10s ipv6=off;
+
+server {
+    listen 80;
+    server_name ${DOMAIN} ${FILES_DOMAIN};
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+    location / { return 301 https://$host$request_uri; }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${DOMAIN};
+
+    ssl_certificate     /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:SSL:10m;
+    server_tokens off;
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy same-origin always;
+    add_header X-Frame-Options DENY always;
+    add_header Permissions-Policy "camera=(self), microphone=(), geolocation=()" always;
+
+    client_max_body_size ${MAX_BODY_SIZE};
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    root /usr/share/nginx/html;
+
+    location /api/ {
+        set $api http://backend:8000;
+        proxy_pass $api;
+        proxy_set_header Host $host;
+        # Overwrite (not append) so a client cannot spoof its IP for rate limits; Django trusts NUM_PROXIES=1.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+
+    location /admin/ {
+        set $api http://backend:8000;
+        proxy_pass $api;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location /static/ {
+        alias /srv/static/;
+        expires 7d;
+        access_log off;
+    }
+
+    # Vite assets carry content hashes in their names: cache for a year.
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        access_log off;
+    }
+
+    # SPA: every other path (/shipments/1, /t/<token>, /portal) is index.html, never cached.
+    location / {
+        try_files $uri /index.html;
+        add_header Cache-Control "no-cache";
+    }
+}
+
+# Signed links to private files. Host is passed unchanged because the S3 signature covers it.
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${FILES_DOMAIN};
+
+    ssl_certificate     /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    server_tokens off;
+
+    location / {
+        limit_except GET HEAD { deny all; }
+        set $s3 http://storage:8333;
+        proxy_pass $s3;
+        proxy_set_header Host $host;
+        proxy_buffering off;
+    }
+}

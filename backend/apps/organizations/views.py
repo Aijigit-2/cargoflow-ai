@@ -6,6 +6,8 @@ from rest_framework.generics import RetrieveUpdateAPIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.audit.services import Action, record
+
 from . import services
 from .models import STAFF_ROLES, Invitation, Membership, Role
 from .permissions import OrganizationRolePermission
@@ -25,6 +27,13 @@ class CurrentOrganizationView(RetrieveUpdateAPIView):
 
     def get_object(self):
         return get_membership(self.request).organization
+
+    def perform_update(self, serializer):
+        before = {f: getattr(serializer.instance, f) for f in serializer.validated_data}
+        organization = serializer.save()
+        changed = {f: str(getattr(organization, f)) for f, old in before.items() if getattr(organization, f) != old}
+        if changed:
+            record(organization, self.request.user, Action.SETTINGS_CHANGED, organization, **changed)
 
 
 class MemberViewSet(
@@ -84,5 +93,5 @@ class InvitationViewSet(
     @extend_schema(request=None, responses={204: None})
     @action(detail=True, methods=["post"])
     def revoke(self, request, pk=None):
-        services.revoke_invitation(self.get_object())
+        services.revoke_invitation(self.get_object(), actor=request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)

@@ -1,4 +1,4 @@
-import { Activity, BarChart3, Contact, CreditCard, FileScan, LayoutDashboard, LogOut, Package, Route, Truck, Users, Warehouse } from 'lucide-react'
+import { Activity, BarChart3, Contact, CreditCard, FileScan, LayoutDashboard, LogOut, Package, Route, ScrollText, Truck, Users, Warehouse } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 
 import { useAuth } from '@/features/auth/AuthContext'
@@ -17,6 +17,7 @@ const navItems: { to: string; label: string; icon: typeof Activity; roles?: Role
   { to: '/customers', label: 'Клиенты', icon: Contact },
   { to: '/analytics', label: 'Аналитика', icon: BarChart3, roles: ['OWNER', 'MANAGER'], feature: 'has_analytics' },
   { to: '/team', label: 'Команда', icon: Users, roles: ['OWNER', 'MANAGER'] },
+  { to: '/audit', label: 'Журнал действий', icon: ScrollText, roles: ['OWNER'] },
   { to: '/subscription', label: 'Подписка', icon: CreditCard, roles: ['OWNER'] },
   { to: '/system', label: 'Статус системы', icon: Activity },
 ]

@@ -99,5 +99,5 @@ class InvoiceAdmin(admin.ModelAdmin):
     @admin.action(description="Аннулировать (ошибочно записанная оплата)")
     def cancel_invoices(self, request, queryset):
         for invoice in queryset.filter(status=InvoiceStatus.PAID):
-            services.cancel_invoice(invoice)
+            services.cancel_invoice(invoice, actor=request.user)
         messages.success(request, "Готово.")
