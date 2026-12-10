@@ -1,5 +1,6 @@
-import axios, { AxiosError } from 'axios'
+import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 
+import { session } from '@/features/auth/session'
 import type { ApiErrorBody } from '@/types/api'
 
 export const api = axios.create({
@@ -20,14 +21,25 @@ export class ApiError extends Error {
     this.code = code
     this.details = details
   }
+
+  /** First message for a form field from a DRF validation error, if any. */
+  fieldError(field: string): string | undefined {
+    const value = this.details[field]
+    if (Array.isArray(value)) return String(value[0])
+    if (typeof value === 'string') return value
+    return undefined
+  }
 }
 
 /** Convert any axios failure into a predictable ApiError for the UI. */
 export function toApiError(error: unknown): ApiError {
+  if (error instanceof ApiError) return error
   if (error instanceof AxiosError) {
     const body = error.response?.data as Partial<ApiErrorBody> | undefined
     if (body?.error) {
-      return new ApiError(body.error.message, error.response?.status ?? null, body.error.code, body.error.details)
+      const { message, code, details } = body.error
+      const detailText = typeof details?.detail === 'string' ? details.detail : undefined
+      return new ApiError(detailText ?? message, error.response?.status ?? null, code, details)
     }
     if (!error.response) {
       return new ApiError('Сервер недоступен. Проверьте подключение.', null, 'network_error')
@@ -36,3 +48,52 @@ export function toApiError(error: unknown): ApiError {
   }
   return new ApiError('Неизвестная ошибка.', null, 'unknown')
 }
+
+api.interceptors.request.use((config) => {
+  const token = session.getAccessToken()
+  if (token) config.headers.Authorization = `Bearer ${token}`
+  const organization = session.getOrganization()
+  if (organization) config.headers['X-Organization'] = organization
+  return config
+})
+
+// --- Transparent access-token refresh (one refresh at a time) ---
+let refreshing: Promise<string | null> | null = null
+let onSessionExpired: () => void = () => {}
+
+export function setSessionExpiredHandler(handler: () => void) {
+  onSessionExpired = handler
+}
+
+export function refreshAccessToken(): Promise<string | null> {
+  refreshing ??= api
+    .post<{ access: string }>('/auth/refresh/')
+    .then(({ data }) => {
+      session.setAccessToken(data.access)
+      return data.access
+    })
+    .catch(() => {
+      session.setAccessToken(null)
+      return null
+    })
+    .finally(() => {
+      refreshing = null
+    })
+  return refreshing
+}
+
+type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean }
+
+api.interceptors.response.use(undefined, async (error: unknown) => {
+  if (!(error instanceof AxiosError) || error.response?.status !== 401 || !error.config) throw error
+  const config = error.config as RetriableConfig
+  if (config._retried || config.url?.startsWith('/auth/')) throw error
+
+  config._retried = true
+  const token = await refreshAccessToken()
+  if (!token) {
+    onSessionExpired()
+    throw error
+  }
+  return api(config)
+})

@@ -14,3 +14,10 @@ export interface HealthResponse {
   status: 'ok' | 'degraded'
   checks: Record<string, DependencyStatus>
 }
+
+export interface Paginated<T> {
+  count: number
+  next: string | null
+  previous: string | null
+  results: T[]
+}

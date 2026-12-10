@@ -16,7 +16,7 @@ from .request_context import request_id_var
 logger = logging.getLogger(__name__)
 
 
-def _error(code: str, message: str, http_status: int, details=None, headers=None) -> Response:
+def error_response(code: str, message: str, http_status: int, details=None, headers=None) -> Response:
     body = {"error": {"code": code, "message": message, "details": details or {}, "request_id": request_id_var.get()}}
     return Response(body, status=http_status, headers=headers)
 
@@ -30,12 +30,14 @@ def api_exception_handler(exc, context):
     response = exception_handler(exc, context)
     if response is None:
         logger.exception("Unhandled API error", exc_info=exc)
-        return _error("server_error", "Внутренняя ошибка сервера.", status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return error_response("server_error", "Внутренняя ошибка сервера.", status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     if isinstance(exc, exceptions.ValidationError):
-        return _error("validation_error", "Проверьте введённые данные.", response.status_code, details=response.data)
+        return error_response(
+            "validation_error", "Проверьте введённые данные.", response.status_code, details=response.data
+        )
 
     detail = getattr(exc, "detail", "")
     code = getattr(detail, "code", None) or getattr(exc, "default_code", "error")
     headers = {k: v for k, v in response.headers.items() if k in ("Retry-After", "WWW-Authenticate")}
-    return _error(str(code), str(detail), response.status_code, headers=headers)
+    return error_response(str(code), str(detail), response.status_code, headers=headers)

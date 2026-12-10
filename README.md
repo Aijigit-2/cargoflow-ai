@@ -3,7 +3,7 @@
 B2B SaaS для небольших транспортно-экспедиторских компаний Центральной Азии:
 грузы, склад, рейсы, документы и распознавание документов (OCR) с проверкой человеком.
 
-> Статус: **PHASE 1 — Foundation**. Бизнес-модули появляются по плану в [docs/roadmap.md](docs/roadmap.md).
+> Статус: **PHASE 2 — Auth и multi-tenancy**. Бизнес-модули появляются по плану в [docs/roadmap.md](docs/roadmap.md).
 
 ## Быстрый старт (Docker)
 
@@ -24,6 +24,8 @@ docker compose up -d --build
 | S3 (SeaweedFS) | http://localhost:8333 |
 
 Миграции и создание S3-бакета выполняются автоматически при старте backend.
+Откройте http://localhost:5173/register и зарегистрируйте компанию. Письма (сброс пароля, приглашения)
+в dev выводятся в лог: `docker compose logs backend`.
 
 ## Частые команды
 
@@ -60,7 +62,8 @@ cd frontend && npm install && npm run dev
 backend/          Django 6.1 + DRF (modular monolith)
   config/         настройки (base/dev/test/prod), urls, celery
   apps/core/      health, единый формат ошибок, пагинация, request-id, логирование
-  apps/accounts/  пользователь (вход по email)
+  apps/accounts/  пользователь, JWT-вход, сброс пароля, приглашения
+  apps/organizations/  компании, роли, изоляция данных
   tests/
 frontend/         React 19 + TypeScript + Vite + Tailwind 4
 infrastructure/   Dockerfile-ы, скрипты
@@ -71,4 +74,6 @@ docs/             архитектура, план
 
 - [Архитектура и решения](docs/architecture.md)
 - [План разработки](docs/roadmap.md)
+- [API](docs/api.md)
+- [Безопасность и роли](docs/security.md)
 - [Правила для разработки](CLAUDE.md)
