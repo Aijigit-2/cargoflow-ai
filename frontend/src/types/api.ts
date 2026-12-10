@@ -1,0 +1,16 @@
+/** Error envelope returned by every backend endpoint (see backend apps/core/exceptions.py). */
+export interface ApiErrorBody {
+  error: {
+    code: string
+    message: string
+    details: Record<string, unknown>
+    request_id: string
+  }
+}
+
+export type DependencyStatus = { status: 'ok'; latency_ms?: number } | { status: 'error'; error: string }
+
+export interface HealthResponse {
+  status: 'ok' | 'degraded'
+  checks: Record<string, DependencyStatus>
+}

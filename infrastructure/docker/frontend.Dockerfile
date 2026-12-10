@@ -1,0 +1,17 @@
+# syntax=docker/dockerfile:1
+FROM node:22-alpine AS dev
+WORKDIR /app
+COPY package.json package-lock.json ./
+# Optional build secret "extra_ca": CA bundle for builds behind a TLS-intercepting proxy.
+RUN --mount=type=secret,id=extra_ca,required=false \
+    if [ -f /run/secrets/extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca npm_config_cafile=/run/secrets/extra_ca; fi; \
+    npm ci
+COPY . .
+EXPOSE 5173
+CMD ["npm", "run", "dev"]
+
+FROM dev AS build
+RUN npm run build
+
+FROM nginx:1.27-alpine AS prod
+COPY --from=build /app/dist /usr/share/nginx/html

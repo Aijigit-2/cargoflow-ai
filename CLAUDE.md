@@ -8,8 +8,9 @@ AI = обработка документов (OCR + извлечение пол�
 Архитектура и решения: `docs/architecture.md`. План фаз: `docs/roadmap.md`.
 
 ## Текущий статус
-- PHASE 0 (аудит) — завершена 2026-12-10. Кода ещё нет.
-- Следующая: PHASE 1 — Foundation.
+- PHASE 0 (аудит) — завершена 2026-12-10.
+- PHASE 1 (Foundation) — завершена 2026-12-10: каркас backend/frontend, docker-compose, health, CI.
+- Следующая: PHASE 2 — Auth + multi-tenancy.
 
 ## Стек (зафиксированные версии на 2026-12-10)
 - Backend: Python 3.12 (в Docker), Django 6.1, DRF 3.18, SimpleJWT 5.5, drf-spectacular 0.30,
@@ -19,7 +20,7 @@ AI = обработка документов (OCR + извлечение пол�
 - Frontend: React 19 + TypeScript + Vite 8, Tailwind 4, React Router, TanStack Query,
   React Hook Form + Zod, Axios, Recharts, lucide-react. shadcn/ui допускается.
 - PDF/этикетки: ReportLab (+ встроенные QR/Code128) — без системных зависимостей.
-- Хранилище файлов: S3-совместимое (MinIO в dev) через django-storages, приватные бакеты, presigned URLs.
+- Хранилище файлов: S3-совместимое (SeaweedFS в dev; MinIO больше не публикует образы в Docker Hub) через django-storages, приватный бакет, presigned URLs.
 - Infra: Docker Compose (dev + prod профили), Nginx в prod.
 
 ## Структура
@@ -55,16 +56,20 @@ warehouse, trips, documents, tracking, notifications, analytics, billing, audit.
 14. Файлы < ~400 строк; модули маленькие.
 15. Нет кнопок-заглушек и TODO в критичных местах. Нет захардкоженных цифр на Dashboard.
 
-## Команды (появятся в PHASE 1)
+## Команды
 ```
-docker compose up -d --build                 # dev-стек
-docker compose exec backend python manage.py migrate
+cp .env.example .env && docker compose up -d --build   # dev-стек (migrate + bucket автоматически)
 docker compose exec backend python manage.py createsuperuser
-docker compose exec backend pytest            # backend-тесты
-docker compose exec frontend npm test         # frontend-тесты
-docker compose exec backend python manage.py seed_demo
+docker compose exec backend pytest                     # backend-тесты (всегда config.settings.test)
+docker compose exec backend ruff check . && docker compose exec backend ruff format --check .
+docker compose exec frontend npm test && docker compose exec frontend npm run typecheck
+curl localhost:8000/api/v1/health/                     # db, redis, storage
 ```
-В облачном контейнере Claude docker-демон запускается вручную: `sudo dockerd > /tmp/dockerd.log 2>&1 &`.
+Swagger: http://localhost:8000/api/docs/. Frontend ходит в API через Vite-прокси `/api`.
+
+В облачном контейнере Claude: docker-демон запускать в фоне (`sudo dockerd`), а сборка идёт
+через HTTPS-прокси — для этого локальный `docker-compose.override.yml` (в .gitignore) с
+`network: host`, build-args прокси и build-secret `extra_ca` (Dockerfile-ы его поддерживают).
 
 ## Тесты
 pytest + pytest-django + factory_boy. Обязательные классы тестов: межорганизационный доступ,

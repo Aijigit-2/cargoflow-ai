@@ -1,0 +1,14 @@
+[tool.pytest.ini_options]
+python_files = ["test_*.py"]
+testpaths = ["tests", "apps"]
+# --ds wins over DJANGO_SETTINGS_MODULE from the container env, so tests always use test settings.
+addopts = "-q --strict-markers --ds=config.settings.test -p no:cacheprovider"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+cache-dir = "/tmp/.ruff_cache"
+extend-exclude = ["**/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "DJ", "BLE"]
