@@ -7,7 +7,7 @@ import type { Role } from '@/types/auth'
 import { useAuth } from './AuthContext'
 
 export function RequireAuth({ children }: { children: ReactNode }) {
-  const { status, membership } = useAuth()
+  const { status, membership, clientMembership } = useAuth()
   const location = useLocation()
 
   if (status === 'loading') {
@@ -21,14 +21,37 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />
   }
   if (!membership) {
+    if (clientMembership) return <Navigate to="/portal" replace />
     return (
       <div className="mx-auto max-w-md py-24 text-center">
-        <h1 className="text-xl font-semibold">Нет доступа к панели компании</h1>
+        <h1 className="text-xl font-semibold">Нет доступа</h1>
         <p className="mt-2 text-sm text-muted">
-          Ваш аккаунт не является сотрудником ни одной компании. Клиентский кабинет появится в следующей версии.
+          Ваш аккаунт не связан ни с одной компанией. Попросите компанию прислать приглашение.
         </p>
       </div>
     )
+  }
+  return children
+}
+
+/** The client portal: only for users with client access. Staff are sent to their panel. */
+export function RequirePortal({ children }: { children: ReactNode }) {
+  const { status, membership, clientMembership } = useAuth()
+  const location = useLocation()
+
+  if (status === 'loading') {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Spinner />
+      </div>
+    )
+  }
+  if (status === 'anonymous') {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  }
+  if (!clientMembership) {
+    if (membership) return <Navigate to="/" replace />
+    return <Navigate to="/login" replace />
   }
   return children
 }

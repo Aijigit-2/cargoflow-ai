@@ -11,6 +11,7 @@ import { FormAlert } from '@/components/ui/FormAlert'
 import { Spinner } from '@/components/ui/Spinner'
 import { useAuth } from '@/features/auth/AuthContext'
 import { ShipmentDocuments } from '@/features/documents/ShipmentDocuments'
+import { TrackingLinkCard } from '@/features/tracking/TrackingLinkCard'
 import { useDeleteShipment, useShipment } from '@/features/shipments/api'
 import { PackagesCard } from '@/features/shipments/PackagesCard'
 import { ShipmentStatusBadge } from '@/features/shipments/ShipmentStatusBadge'
@@ -157,7 +158,7 @@ export function ShipmentDetailPage() {
 
           {role !== 'WAREHOUSE' && (
             <Card title="Документы">
-              <ShipmentDocuments shipmentId={s.id} />
+              <ShipmentDocuments shipmentId={s.id} canShare={isManagement} />
             </Card>
           )}
         </div>
@@ -169,6 +170,7 @@ export function ShipmentDetailPage() {
           <Card title="Сменить статус">
             <StatusPanel shipment={s} />
           </Card>
+          <TrackingLinkCard shipmentId={s.id} />
           <Card title="История статусов">
             <StatusTimeline shipmentId={s.id} />
           </Card>

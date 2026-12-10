@@ -71,7 +71,8 @@ api.interceptors.request.use((config) => {
   const token = session.getAccessToken()
   if (token) config.headers.Authorization = `Bearer ${token}`
   const organization = session.getOrganization()
-  if (organization) config.headers['X-Organization'] = organization
+  // Portal requests name their (client) company explicitly; keep that.
+  if (organization && !config.headers['X-Organization']) config.headers['X-Organization'] = organization
   return config
 })
 

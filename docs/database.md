@@ -3,7 +3,7 @@
 PostgreSQL 16. Все даты — `timestamptz` (UTC), отображение в `Asia/Bishkek`. Деньги — `numeric(12,2)` + валюта.
 Единицы: размеры **см**, вес **кг**, объём **м³** = Д × Ш × В / 1 000 000, округление half-up до 0,001.
 
-Статус: PHASE 5. Таблицы следующих фаз (склад, рейсы, документы, OCR, трекинг, уведомления, подписки) добавляются по мере работы.
+Статус: PHASE 6. Таблицы следующих фаз (склад, рейсы, документы, OCR, трекинг, уведомления, подписки) добавляются по мере работы.
 
 ## ER-диаграмма
 
@@ -33,6 +33,8 @@ erDiagram
     DOCUMENT ||--o{ DOCUMENT_PAGE : "страницы"
     DOCUMENT ||--o| OCR_RESULT : "текст"
     DOCUMENT ||--o{ EXTRACTED_FIELD : "найденные поля"
+    CUSTOMER |o--o{ MEMBERSHIP : "доступ в кабинет (CLIENT)"
+    SHIPMENT ||--o{ TRACKING_TOKEN : "публичные ссылки"
 
     ORGANIZATION {
         bigint id PK
@@ -54,7 +56,16 @@ erDiagram
         bigint user_id FK
         bigint organization_id FK
         varchar role
+        bigint customer_id FK "только у CLIENT"
         bool is_active
+    }
+    TRACKING_TOKEN {
+        bigint id PK
+        bigint organization_id FK
+        bigint shipment_id FK
+        varchar token UK "token_urlsafe(24)"
+        bool is_active
+        timestamptz revoked_at
     }
     INVITATION {
         bigint id PK
@@ -166,6 +177,7 @@ erDiagram
         float doc_type_confidence
         varchar status
         bigint shipment_id FK
+        bool visible_to_client
         jsonb confirmed_data "что подтвердил человек"
     }
     OCR_RESULT {
@@ -199,8 +211,10 @@ erDiagram
 
 | Таблица | Ограничение |
 |---|---|
-| membership | UNIQUE (user, organization) |
-| invitation | UNIQUE (organization, email) WHERE открыто; CHECK role ≠ CLIENT |
+| membership | UNIQUE (user, organization); CHECK (role = CLIENT и customer задан) или (role ≠ CLIENT и customer пуст) |
+| invitation | UNIQUE (organization, email) WHERE открыто; тот же CHECK для customer |
+| membership, invitation → customer | `CASCADE` |
+| tracking_token | UNIQUE token; **UNIQUE (shipment) WHERE is_active** — одна действующая ссылка на груз |
 | counter | UNIQUE (organization, key); инкремент под `SELECT … FOR UPDATE` |
 | shipment | UNIQUE tracking_number (глобально); UNIQUE (organization, internal_number); CHECK weight ≥ 0, pieces ≥ 1, price ≥ 0, размеры > 0 |
 | package | UNIQUE (shipment, seq); CHECK weight ≥ 0 |

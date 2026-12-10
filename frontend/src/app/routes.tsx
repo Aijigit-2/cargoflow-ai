@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { Outlet, type RouteObject } from 'react-router'
 
-import { GuestOnly, RequireAuth, RequireRole } from '@/features/auth/RequireAuth'
+import { GuestOnly, RequireAuth, RequirePortal, RequireRole } from '@/features/auth/RequireAuth'
 import { AppLayout } from '@/layouts/AppLayout'
+import { PortalLayout } from '@/layouts/PortalLayout'
 import { AcceptInvitationPage } from '@/pages/auth/AcceptInvitationPage'
 import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage'
 import { LoginPage } from '@/pages/auth/LoginPage'
@@ -25,6 +26,7 @@ const warehouse = () => import('@/pages/warehouse')
 const trips = () => import('@/pages/trips')
 const customers = () => import('@/pages/customers')
 const documents = () => import('@/pages/documents')
+const portal = () => import('@/pages/portal')
 const page = <M,>(load: () => Promise<M>, pick: (module: M) => RouteObject['Component']) => ({
   lazy: async () => ({ Component: pick(await load()) }),
 })
@@ -35,6 +37,20 @@ export const routes: RouteObject[] = [
   { path: '/forgot-password', element: guest(<ForgotPasswordPage />) },
   { path: '/reset-password', element: <ResetPasswordPage /> },
   { path: '/invite/:token', element: <AcceptInvitationPage /> },
+  // Public tracking page: no login, the random token in the URL is the only key.
+  { path: '/t/:token', ...page(() => import('@/pages/tracking/PublicTrackingPage'), (m) => m.PublicTrackingPage) },
+  {
+    path: '/portal',
+    element: (
+      <RequirePortal>
+        <PortalLayout />
+      </RequirePortal>
+    ),
+    children: [
+      { index: true, ...page(portal, (m) => m.PortalShipmentsPage) },
+      { path: 'shipments/:trackingNumber', ...page(portal, (m) => m.PortalShipmentPage) },
+    ],
+  },
   {
     element: (
       <RequireAuth>

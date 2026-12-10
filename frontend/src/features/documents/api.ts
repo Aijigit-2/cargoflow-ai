@@ -90,6 +90,16 @@ export function useDocumentAction(id: number) {
   }
 }
 
+/** Share (or stop sharing) a document's original with the shipment's client in the portal. */
+export function useDocumentVisibility() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: ({ id, visible }: { id: number; visible: boolean }) =>
+      call(api.post<CargoDocument>(`/documents/${id}/visibility/`, { visible_to_client: visible })),
+    onSuccess: invalidate,
+  })
+}
+
 export async function openOriginal(id: number) {
   const { url } = await call(api.get<{ url: string; expires_in: number }>(`/documents/${id}/file/`))
   window.open(url, '_blank', 'noopener,noreferrer')

@@ -13,6 +13,7 @@ import { useAuth } from '@/features/auth/AuthContext'
 import { useCustomer, useDeleteCustomer, useSaveCustomer } from '@/features/customers/api'
 import { CustomerForm } from '@/features/customers/CustomerForm'
 import { ShipmentTable } from '@/features/shipments/ShipmentTable'
+import { PortalAccessCard } from '@/features/tracking/PortalAccessCard'
 
 export function CustomerDetailPage() {
   const id = Number(useParams().id)
@@ -78,6 +79,8 @@ export function CustomerDetailPage() {
           <Info label="Заметки" value={c.notes} />
         </dl>
       </Card>
+
+      {canEdit && <PortalAccessCard customerId={c.id} customerActive={c.is_active} />}
 
       <Card title={`Грузы клиента (${c.shipments_count})`}>
         <ShipmentTable query={{ customer: c.id, page_size: 10 }} emptyText="У клиента ещё нет грузов." />
