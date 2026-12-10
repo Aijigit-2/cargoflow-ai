@@ -9,6 +9,9 @@
 ```json
 {"error": {"code": "validation_error", "message": "...", "details": {"field": ["..."]}, "request_id": "..."}}
 ```
+Нарушение бизнес-правила (например, «рейс уже отправлен») приходит как `validation_error` с дополнительным полем
+`"reason": "trip_locked"` — клиент может реагировать на код, не разбирая текст.
+
 Списки пагинируются: `?page=2&page_size=50` (макс. 100) → `{count, next, previous, results}`.
 
 ## Auth — `/auth/`
@@ -58,9 +61,40 @@
 | GET | `/<id>/history/` | любой сотрудник |
 | GET / POST | `/<id>/packages/` | чтение — все; добавление — OWNER, MANAGER, WAREHOUSE |
 | DELETE | `/<id>/packages/<package_id>/` | OWNER, MANAGER, WAREHOUSE |
+| GET | `/<id>/labels/` — PDF-этикетки 100×150 мм (по одной на место) с QR и Code128 | любой сотрудник |
 
 Стоимость (`price`, `currency`) не отдаётся и не принимается для роли WAREHOUSE.
 Если у груза есть места (packages), вес, размеры и количество мест считаются по ним — менять их в грузе нельзя.
+
+В карточке груза также: `location_code`, `received_at`, `damage_reported`, `current_trip` (активный рейс или null).
+
+## Warehouse — `/warehouse/`
+
+| Метод | Путь | Роли |
+|---|---|---|
+| GET | `/locations/` (`is_active`, `search`) | любой сотрудник |
+| POST, PATCH, DELETE | `/locations/`, `/locations/<id>/` — код уникален в компании; ячейку с историей нельзя удалить, только отключить | OWNER, MANAGER |
+| GET | `/shipments/` — реестр: грузы в статусах Принят / На складе / Готов к отправке; фильтры `location`, `status`, `damaged`, `destination_city` | любой сотрудник |
+| GET | `/shipments/lookup/?code=` — трек-номер, № груза или код этикетки `CF…-2` (регистр не важен) | любой сотрудник |
+| POST | `/shipments/<id>/receive/` `{location?, weight_kg?, length_cm?, width_cm?, height_cm?, is_damaged, comment}` — CREATED → RECEIVED → IN_WAREHOUSE, либо прибывший с рейса → IN_WAREHOUSE | OWNER, MANAGER, WAREHOUSE |
+| POST | `/shipments/<id>/move/` `{location}` | OWNER, MANAGER, WAREHOUSE |
+| POST | `/shipments/<id>/measure/` — только до отправки и если у груза нет мест | OWNER, MANAGER, WAREHOUSE |
+| POST | `/shipments/<id>/damage/` `{comment}` | OWNER, MANAGER, WAREHOUSE |
+| GET | `/shipments/<id>/events/` — журнал складских операций | любой сотрудник |
+| GET / POST | `/shipments/<id>/photos/` — multipart `file`, `caption`; JPG/PNG/WEBP до `MAX_PHOTO_SIZE_MB`; в ответе `url` — подписанная ссылка на `S3_SIGNED_URL_TTL` секунд | чтение — все; загрузка — OWNER, MANAGER, WAREHOUSE |
+
+## Trips — `/trips/`
+
+| Метод | Путь | Роли |
+|---|---|---|
+| GET | `/` — фильтры `status` (несколько), `destination_country`, `destination_city`, `departure_from/to`; `search`; итоги `shipments_count`, `total_weight_kg`, `total_volume_m3`, `total_pieces` | любой сотрудник |
+| POST, PATCH | `/`, `/<id>/` — номер `T-000001` присваивается сервером; `max_weight_kg`, `max_volume_m3` — лимиты загрузки | OWNER, MANAGER, DISPATCHER |
+| DELETE | `/<id>/` — только запланированный рейс, в котором никогда не было грузов | OWNER, MANAGER, DISPATCHER |
+| GET / POST | `/<id>/shipments/` `{shipment_ids: [..]}` — только «Готов к отправке», всё или ничего, проверка лимитов | чтение — все; добавление — OWNER, MANAGER, DISPATCHER |
+| DELETE | `/<id>/shipments/<shipment_id>/` — до отправки; груз → «Готов к отправке» | OWNER, MANAGER, DISPATCHER |
+| POST | `/<id>/action/` `{action, comment}`: `LOADING`, `PLANNED`, `DEPART`, `DELAYED` (с причиной), `IN_TRANSIT`, `ARRIVE`, `COMPLETED`, `CANCEL` (с причиной). Доступные — в `allowed_actions` | OWNER, MANAGER, DISPATCHER |
+| GET | `/<id>/history/` | любой сотрудник |
+| GET | `/<id>/manifest/` — PDF «Внутренний транспортный манифест» (не официальный документ, без цен) | любой сотрудник |
 
 ## System
 

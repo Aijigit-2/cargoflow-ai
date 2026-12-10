@@ -62,6 +62,14 @@ class Shipment(OrganizationScopedModel):
     status = models.CharField(max_length=24, choices=ShipmentStatus.choices, default=ShipmentStatus.CREATED)
     status_changed_at = models.DateTimeField(auto_now_add=True)
     planned_delivery_date = models.DateField(null=True, blank=True)
+
+    # Warehouse state (changed only by apps.warehouse.services)
+    current_location = models.ForeignKey(
+        "warehouse.WarehouseLocation", on_delete=models.SET_NULL, null=True, blank=True, related_name="shipments"
+    )
+    received_at = models.DateTimeField(null=True, blank=True)
+    damage_reported = models.BooleanField(default=False)
+
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
 
     class Meta:

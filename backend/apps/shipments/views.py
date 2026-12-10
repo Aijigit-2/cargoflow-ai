@@ -4,11 +4,13 @@ from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from apps.core.pdf import PDF_RESPONSE, pdf_response
 from apps.organizations.models import STAFF_ROLES, Role
 from apps.organizations.viewsets import OrganizationScopedViewSet
 
 from . import services
 from .filters import ShipmentFilter
+from .labels import render_labels
 from .models import Shipment
 from .serializers import (
     PackageSerializer,
@@ -35,6 +37,7 @@ class ShipmentViewSet(OrganizationScopedViewSet):
         "change_status": STAFF_ROLES,  # per-status rules are enforced in services.change_status
         "packages": STAFF_ROLES,
         "delete_package": PACKAGE_EDITORS,
+        "labels": STAFF_ROLES,
     }
     filterset_class = ShipmentFilter
     search_fields = [
@@ -108,3 +111,10 @@ class ShipmentViewSet(OrganizationScopedViewSet):
         shipment = self.get_object()
         services.delete_package(get_object_or_404(shipment.packages, pk=package_id))
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @extend_schema(responses=PDF_RESPONSE)
+    @action(detail=True, methods=["get"])
+    def labels(self, request, pk=None):
+        """Printable 100×150 mm labels: one per package (or per piece when there are no packages)."""
+        shipment = self.get_object()
+        return pdf_response(render_labels(shipment), f"labels-{shipment.internal_number}.pdf")

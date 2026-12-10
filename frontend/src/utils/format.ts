@@ -7,7 +7,8 @@ const dateTime = new Intl.DateTimeFormat('ru-RU', {
   minute: '2-digit',
 })
 
-export function formatDateTime(iso: string): string {
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return '—'
   return dateTime.format(new Date(iso))
 }
 

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Pencil } from 'lucide-react'
+import { Pencil, Printer } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
@@ -15,6 +15,9 @@ import { PackagesCard } from '@/features/shipments/PackagesCard'
 import { ShipmentStatusBadge } from '@/features/shipments/ShipmentStatusBadge'
 import { StatusPanel } from '@/features/shipments/StatusPanel'
 import { StatusTimeline } from '@/features/shipments/StatusTimeline'
+import { WarehousePanel } from '@/features/warehouse/WarehousePanel'
+import { PhotoGallery, WarehouseHistory } from '@/features/warehouse/WarehouseHistory'
+import { downloadFile } from '@/services/download'
 import { cargoTypeLabels, countryLabels } from '@/types/shipments'
 import { formatDate, formatDateTime, formatMoney, formatNumber } from '@/utils/format'
 
@@ -27,11 +30,25 @@ export function ShipmentDetailPage() {
   const shipment = useShipment(id)
   const remove = useDeleteShipment()
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [printing, setPrinting] = useState(false)
+  const [printError, setPrintError] = useState<string | null>(null)
 
   if (shipment.isPending) return <Spinner />
   if (shipment.isError) return <ErrorState message={shipment.error.message} onRetry={() => void shipment.refetch()} />
   const s = shipment.data
   const closed = s.status === 'DELIVERED' || s.status === 'CANCELLED'
+
+  const printLabels = async () => {
+    setPrinting(true)
+    setPrintError(null)
+    try {
+      await downloadFile(`/shipments/${s.id}/labels/`, `labels-${s.internal_number}.pdf`)
+    } catch (e) {
+      setPrintError(e instanceof Error ? e.message : 'Не удалось сформировать PDF')
+    } finally {
+      setPrinting(false)
+    }
+  }
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -47,9 +64,22 @@ export function ShipmentDetailPage() {
           <p className="text-sm text-muted">
             {s.internal_number} · {s.description}
           </p>
+          {s.current_trip && (
+            <p className="mt-1 text-sm">
+              Рейс:{' '}
+              <Link to={`/trips/${s.current_trip.id}`} className="font-mono text-primary hover:text-primary-hover">
+                {s.current_trip.number}
+              </Link>{' '}
+              <span className="text-muted">({s.current_trip.status_label})</span>
+            </p>
+          )}
         </div>
-        {isManagement && (
-          <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" loading={printing} onClick={() => void printLabels()}>
+            <Printer className="size-4" aria-hidden /> Этикетки
+          </Button>
+          {isManagement && (
+          <>
             {!closed && (
               <Link
                 to={`/shipments/${s.id}/edit`}
@@ -63,10 +93,12 @@ export function ShipmentDetailPage() {
                 Удалить
               </Button>
             )}
-          </div>
-        )}
+          </>
+          )}
+        </div>
       </header>
       {remove.isError && <FormAlert message={remove.error.message} />}
+      <FormAlert message={printError} />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
@@ -117,14 +149,24 @@ export function ShipmentDetailPage() {
           <Card title="Места груза">
             <PackagesCard shipmentId={s.id} canEdit={!closed && (isManagement || role === 'WAREHOUSE')} />
           </Card>
+
+          <Card title="Фото">
+            <PhotoGallery shipmentId={s.id} />
+          </Card>
         </div>
 
         <div className="space-y-6">
+          <Card title="Склад">
+            <WarehousePanel shipment={s} />
+          </Card>
           <Card title="Сменить статус">
             <StatusPanel shipment={s} />
           </Card>
           <Card title="История статусов">
             <StatusTimeline shipmentId={s.id} />
+          </Card>
+          <Card title="Складские операции">
+            <WarehouseHistory shipmentId={s.id} />
           </Card>
         </div>
       </div>

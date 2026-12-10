@@ -3,7 +3,7 @@
 PostgreSQL 16. Все даты — `timestamptz` (UTC), отображение в `Asia/Bishkek`. Деньги — `numeric(12,2)` + валюта.
 Единицы: размеры **см**, вес **кг**, объём **м³** = Д × Ш × В / 1 000 000, округление half-up до 0,001.
 
-Статус: PHASE 3. Таблицы следующих фаз (склад, рейсы, документы, OCR, трекинг, уведомления, подписки) добавляются по мере работы.
+Статус: PHASE 4. Таблицы следующих фаз (склад, рейсы, документы, OCR, трекинг, уведомления, подписки) добавляются по мере работы.
 
 ## ER-диаграмма
 
@@ -19,6 +19,15 @@ erDiagram
     SHIPMENT ||--o{ PACKAGE : "места"
     SHIPMENT ||--o{ STATUS_EVENT : "история"
     USER ||--o{ STATUS_EVENT : "кто изменил"
+    ORGANIZATION ||--o{ WAREHOUSE_LOCATION : "ячейки"
+    WAREHOUSE_LOCATION |o--o{ SHIPMENT : "текущая ячейка"
+    SHIPMENT ||--o{ WAREHOUSE_EVENT : "складской журнал"
+    SHIPMENT ||--o{ SHIPMENT_PHOTO : "фото"
+    WAREHOUSE_EVENT |o--o{ SHIPMENT_PHOTO : "к операции"
+    ORGANIZATION ||--o{ TRIP : "рейсы"
+    TRIP ||--o{ TRIP_SHIPMENT : "состав"
+    SHIPMENT ||--o{ TRIP_SHIPMENT : "в рейсах"
+    TRIP ||--o{ TRIP_STATUS_EVENT : "история"
 
     ORGANIZATION {
         bigint id PK
@@ -89,6 +98,59 @@ erDiagram
         numeric weight_kg
         numeric volume_m3
     }
+    WAREHOUSE_LOCATION {
+        bigint id PK
+        bigint organization_id FK
+        varchar code
+        varchar name
+        bool is_active
+    }
+    WAREHOUSE_EVENT {
+        bigint id PK
+        bigint shipment_id FK
+        varchar type "RECEIVED MEASURED MOVED DAMAGE PHOTO"
+        bigint location_id FK
+        numeric weight_kg
+        bool is_damaged
+        varchar comment
+        bigint user_id FK
+    }
+    SHIPMENT_PHOTO {
+        bigint id PK
+        bigint shipment_id FK
+        varchar file "ключ в приватном бакете"
+        varchar content_type
+        int size
+    }
+    TRIP {
+        bigint id PK
+        bigint organization_id FK
+        varchar number "T-000001"
+        varchar origin_city
+        varchar destination_city
+        timestamptz planned_departure_at
+        timestamptz departed_at
+        timestamptz arrived_at
+        varchar vehicle_number
+        varchar driver_name
+        numeric max_weight_kg
+        numeric max_volume_m3
+        varchar status
+    }
+    TRIP_SHIPMENT {
+        bigint id PK
+        bigint trip_id FK
+        bigint shipment_id FK
+        bool is_active
+        timestamptz removed_at
+    }
+    TRIP_STATUS_EVENT {
+        bigint id PK
+        bigint trip_id FK
+        varchar from_status
+        varchar to_status
+        varchar comment
+    }
     STATUS_EVENT {
         bigint id PK
         bigint organization_id FK
@@ -113,17 +175,24 @@ erDiagram
 | package | UNIQUE (shipment, seq); CHECK weight ≥ 0 |
 | shipment → customer | `ON DELETE PROTECT` — клиента с грузами удалить нельзя (только сделать неактивным) |
 | shipment → package, status_event | `CASCADE` (удаляются вместе с грузом; удалить можно только непринятый груз) |
+| warehouse_location | UNIQUE (organization, code); ячейку из истории удалить нельзя (`PROTECT`), только отключить |
+| shipment_photo | CHECK size > 0 |
+| trip | UNIQUE (organization, number); CHECK planned_arrival ≥ planned_departure; лимиты > 0 |
+| trip_shipment | **UNIQUE (shipment) WHERE is_active** — груз не может быть в двух активных рейсах; CHECK не (is_active и removed_at) |
+| trip_shipment → shipment | `PROTECT` — груз из рейса не удаляется |
 
 ## Индексы
 
 `shipment (organization, status)`, `(organization, created_at)`, `(organization, destination_city)`;
 `customer (organization, name)`, `(organization, phone)`; `status_event (shipment, created_at)`;
-`membership (organization, role)`.
+`membership (organization, role)`; `warehouse_event (shipment, created_at)`; `trip (organization, status)`.
 
 ## Номера
 
 - **Трек-номер**: `CF` + 10 символов из алфавита без похожих знаков (нет 0/O, 1/I/L), `secrets.choice` — ~10¹⁵ вариантов, глобально уникален.
 - **Внутренний номер**: `S-000001`, последовательно внутри компании, без пропусков (таблица `counter`).
+- **Рейс**: `T-000001`, тот же механизм (`counter`, ключ `trip`).
+- **Этикетка места**: `<трек-номер>-<№ места>`, например `CF7K2M9QX4TB-2` — в QR и Code128.
 
 ## Статусы груза
 

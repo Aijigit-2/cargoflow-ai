@@ -88,6 +88,10 @@ export interface Shipment extends ShipmentListItem {
   notes: string
   status_changed_at: string
   created_by_email: string | null
+  location_code: string | null
+  received_at: string | null
+  damage_reported: boolean
+  current_trip: { id: number; number: string; status: string; status_label: string } | null
   allowed_transitions: ShipmentStatus[]
   has_packages: boolean
   updated_at: string

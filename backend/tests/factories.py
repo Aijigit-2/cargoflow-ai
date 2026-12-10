@@ -66,3 +66,15 @@ def make_shipment(organization, user=None, customer=None, **overrides):
     }
     data.update(overrides)
     return create_shipment(organization=organization, user=user, **data)
+
+
+def make_ready_shipment(organization, user=None, **overrides):
+    """A shipment that went CREATED → RECEIVED → IN_WAREHOUSE → READY_FOR_DISPATCH through the service."""
+    from apps.organizations.models import Role
+    from apps.shipments.services import change_status
+
+    shipment = make_shipment(organization, user, **overrides)
+    for status in ("RECEIVED", "IN_WAREHOUSE", "READY_FOR_DISPATCH"):
+        change_status(shipment=shipment, to_status=status, user=user, role=Role.MANAGER)
+    shipment.refresh_from_db()
+    return shipment

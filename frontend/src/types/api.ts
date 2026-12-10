@@ -5,6 +5,8 @@ export interface ApiErrorBody {
     message: string
     details: Record<string, unknown>
     request_id: string
+    /** Business rule code set by the backend service (e.g. trip_locked). */
+    reason?: string
   }
 }
 

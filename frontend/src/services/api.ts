@@ -13,13 +13,21 @@ export class ApiError extends Error {
   readonly status: number | null
   readonly code: string
   readonly details: Record<string, unknown>
+  readonly reason: string | undefined
 
-  constructor(message: string, status: number | null, code: string, details: Record<string, unknown> = {}) {
+  constructor(
+    message: string,
+    status: number | null,
+    code: string,
+    details: Record<string, unknown> = {},
+    reason?: string,
+  ) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.details = details
+    this.reason = reason
   }
 
   /** First message for a form field from a DRF validation error, if any. */
@@ -31,15 +39,25 @@ export class ApiError extends Error {
   }
 }
 
+function firstMessage(details: Record<string, unknown>): string | undefined {
+  for (const value of Object.values(details)) {
+    if (typeof value === 'string') return value
+    if (Array.isArray(value) && typeof value[0] === 'string') return value[0]
+  }
+  return undefined
+}
+
 /** Convert any axios failure into a predictable ApiError for the UI. */
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error
   if (error instanceof AxiosError) {
     const body = error.response?.data as Partial<ApiErrorBody> | undefined
     if (body?.error) {
-      const { message, code, details } = body.error
+      const { message, code, details, reason } = body.error
       const detailText = typeof details?.detail === 'string' ? details.detail : undefined
-      return new ApiError(detailText ?? message, error.response?.status ?? null, code, details)
+      // A business-rule error carries one meaningful message; show it instead of the generic one.
+      const text = detailText ?? (reason ? firstMessage(details) : undefined) ?? message
+      return new ApiError(text, error.response?.status ?? null, code, details, reason)
     }
     if (!error.response) {
       return new ApiError('Сервер недоступен. Проверьте подключение.', null, 'network_error')
