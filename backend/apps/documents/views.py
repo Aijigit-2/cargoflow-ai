@@ -21,6 +21,7 @@ from .serializers import (
     FileLinkSerializer,
     RejectSerializer,
     UploadSerializer,
+    VisibilitySerializer,
 )
 
 MANAGEMENT = {Role.OWNER, Role.MANAGER}
@@ -50,7 +51,7 @@ class DocumentViewSet(
     parser_classes = [JSONParser, MultiPartParser, FormParser]
     serializer_class = DocumentSerializer
     required_roles = DOCUMENT_ROLES
-    action_roles = {"confirm": MANAGEMENT, "reject": MANAGEMENT, "destroy": MANAGEMENT}
+    action_roles = {"confirm": MANAGEMENT, "reject": MANAGEMENT, "destroy": MANAGEMENT, "visibility": MANAGEMENT}
     filterset_class = DocumentFilter
     search_fields = ["original_name", "shipment__internal_number", "shipment__tracking_number"]
     ordering_fields = ["created_at", "status"]
@@ -132,4 +133,14 @@ class DocumentViewSet(
         serializer = RejectSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         services.reject_document(document=document, user=request.user, comment=serializer.validated_data["comment"])
+        return self._detail(document)
+
+    @extend_schema(request=VisibilitySerializer, responses=DocumentSerializer)
+    @action(detail=True, methods=["post"])
+    def visibility(self, request, pk=None):
+        """Show or hide the original file in the client portal of the linked shipment's customer."""
+        document = self.get_object()
+        serializer = VisibilitySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        services.set_client_visibility(document, serializer.validated_data["visible_to_client"])
         return self._detail(document)

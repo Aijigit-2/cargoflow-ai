@@ -72,16 +72,25 @@ class OrganizationScopedModel(TimeStampedModel):
         abstract = True
 
 
+# A CLIENT is always bound to exactly one customer; staff never are.
+_CLIENT_HAS_CUSTOMER = Q(role="CLIENT", customer__isnull=False) | (~Q(role="CLIENT") & Q(customer__isnull=True))
+
+
 class Membership(TimeStampedModel):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="memberships")
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="memberships")
     role = models.CharField(max_length=16, choices=Role.choices)
+    # Only for role CLIENT: the customer whose shipments this user may see in the client portal.
+    customer = models.ForeignKey(
+        "customers.Customer", on_delete=models.CASCADE, null=True, blank=True, related_name="portal_memberships"
+    )
     is_active = models.BooleanField(default=True)
 
     class Meta:
         ordering = ["created_at"]
         constraints = [
             models.UniqueConstraint(fields=["user", "organization"], name="uniq_membership_user_org"),
+            models.CheckConstraint(condition=_CLIENT_HAS_CUSTOMER, name="membership_client_has_customer"),
         ]
         indexes = [models.Index(fields=["organization", "role"])]
 
@@ -100,6 +109,9 @@ def _invitation_token() -> str:
 class Invitation(OrganizationScopedModel):
     email = models.EmailField()
     role = models.CharField(max_length=16, choices=Role.choices)
+    customer = models.ForeignKey(
+        "customers.Customer", on_delete=models.CASCADE, null=True, blank=True, related_name="portal_invitations"
+    )
     token = models.CharField(max_length=64, unique=True, default=_invitation_token, editable=False)
     invited_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
     expires_at = models.DateTimeField()
@@ -115,7 +127,7 @@ class Invitation(OrganizationScopedModel):
                 condition=Q(accepted_at__isnull=True, revoked_at__isnull=True),
                 name="uniq_open_invitation_per_email",
             ),
-            models.CheckConstraint(condition=~Q(role="CLIENT"), name="invitation_role_not_client"),
+            models.CheckConstraint(condition=_CLIENT_HAS_CUSTOMER, name="invitation_client_has_customer"),
         ]
 
     def __str__(self) -> str:

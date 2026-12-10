@@ -68,18 +68,27 @@ def invitation_url(invitation: Invitation) -> str:
 
 
 @transaction.atomic
-def create_invitation(*, organization, invited_by, email: str, role: str) -> Invitation:
+def create_invitation(*, organization, invited_by, email: str, role: str, customer=None) -> Invitation:
+    """Invite an employee (staff role) or, with role CLIENT, a customer's contact into the client portal."""
     email = email.strip().lower()
-    if role not in ASSIGNABLE_STAFF_ROLES:
+    if role == Role.CLIENT:
+        if customer is None or customer.organization_id != organization.id:
+            raise ValidationError({"customer": "Клиент не найден."}, code="customer_required")
+    elif role not in ASSIGNABLE_STAFF_ROLES:
         raise ValidationError({"role": "Эту роль нельзя назначить через приглашение."}, code="invalid_role")
-    if Membership.objects.filter(organization=organization, user__email=email, is_active=True).exists():
-        raise ValidationError({"email": "Этот пользователь уже в команде."}, code="already_member")
+    else:
+        customer = None
+    active = Membership.objects.filter(organization=organization, user__email=email, is_active=True).first()
+    # A client may later be promoted to staff; a staff member is never turned into a client.
+    if active is not None and (role == Role.CLIENT or active.role != Role.CLIENT):
+        raise ValidationError({"email": "Этот пользователь уже в команде или в кабинете."}, code="already_member")
     try:
         with transaction.atomic():
             invitation = Invitation.objects.create(
                 organization=organization,
                 email=email,
                 role=role,
+                customer=customer,
                 invited_by=invited_by,
                 expires_at=timezone.now() + INVITATION_TTL,
             )
@@ -91,10 +100,11 @@ def create_invitation(*, organization, invited_by, email: str, role: str) -> Inv
 
 
 def _send_invitation_email(invitation: Invitation) -> None:
+    where = "в личный кабинет клиента компании" if invitation.role == Role.CLIENT else "в компанию"
     send_mail(
         subject=f"Приглашение в {invitation.organization.name} — CargoFlow AI",
         message=(
-            f"Вас пригласили в компанию «{invitation.organization.name}» в CargoFlow AI.\n"
+            f"Вас пригласили {where} «{invitation.organization.name}» в CargoFlow AI.\n"
             f"Принять приглашение: {invitation_url(invitation)}\n"
             f"Ссылка действует до {timezone.localtime(invitation.expires_at):%d.%m.%Y %H:%M}."
         ),
@@ -127,13 +137,18 @@ def accept_invitation(*, invitation: Invitation, user) -> Membership:
     if user.email.lower() != invitation.email:
         raise ValidationError({"detail": "Приглашение выдано на другой email."}, code="email_mismatch")
 
-    membership, created = Membership.objects.get_or_create(
-        user=user, organization=invitation.organization, defaults={"role": invitation.role}
-    )
-    if not created:
+    membership = Membership.objects.select_for_update().filter(user=user, organization=invitation.organization).first()
+    if membership is None:
+        membership = Membership.objects.create(
+            user=user, organization=invitation.organization, role=invitation.role, customer=invitation.customer
+        )
+    else:
+        if invitation.role == Role.CLIENT and membership.is_active and membership.role != Role.CLIENT:
+            raise ValidationError({"detail": "Вы уже сотрудник этой компании."}, code="already_member")
         membership.role = invitation.role
+        membership.customer = invitation.customer
         membership.is_active = True
-        membership.save(update_fields=["role", "is_active", "updated_at"])
+        membership.save(update_fields=["role", "customer", "is_active", "updated_at"])
     invitation.accepted_at = timezone.now()
     invitation.save(update_fields=["accepted_at", "updated_at"])
     return membership
