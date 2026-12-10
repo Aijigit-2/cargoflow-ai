@@ -5,6 +5,7 @@ from django.db.models import Max, Sum
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
+from apps.notifications import services as notifications
 from apps.organizations.services import next_number
 
 from .models import Package, Shipment, StatusEvent
@@ -127,7 +128,7 @@ def change_status(
     shipment.status = to_status
     shipment.status_changed_at = timezone.now()
     shipment.save(update_fields=["status", "status_changed_at", "updated_at"])
-    return StatusEvent.objects.create(
+    event = StatusEvent.objects.create(
         organization_id=shipment.organization_id,
         shipment=shipment,
         from_status=from_status,
@@ -136,6 +137,8 @@ def change_status(
         comment=comment.strip(),
         metadata=metadata or {},
     )
+    notifications.on_status_event(event)
+    return event
 
 
 def _recalculate_from_packages(shipment: Shipment) -> None:
