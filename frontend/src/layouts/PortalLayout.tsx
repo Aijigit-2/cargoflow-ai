@@ -2,6 +2,7 @@ import { LogOut, Truck } from 'lucide-react'
 import { Link, Outlet, useNavigate } from 'react-router'
 
 import { useAuth } from '@/features/auth/AuthContext'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { usePortalMe } from '@/features/portal/api'
 
 /** Separate, simple layout for clients: no internal navigation at all. */
@@ -25,6 +26,7 @@ export function PortalLayout() {
             <span className="text-sm text-muted">· кабинет клиента</span>
           </Link>
           <div className="flex items-center gap-3 text-sm">
+            <NotificationBell to="/portal/notifications" className="rounded-md px-2 py-1 text-muted hover:bg-background" />
             <span className="hidden text-muted sm:inline">{me.data?.customer_name ?? user?.email}</span>
             {membership && (
               <Link to="/" className="text-primary hover:text-primary-hover">

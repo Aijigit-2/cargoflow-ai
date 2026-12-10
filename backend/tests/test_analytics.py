@@ -103,7 +103,7 @@ def test_empty_company_gets_zeros_not_made_up_numbers(client_for, owner):
     assert set(body["kpi"].values()) == {0}
     assert len(body["series"]) == 7 and all(p["created"] == 0 for p in body["series"])
     report = client_for(owner.user).get(REPORT).json()
-    assert report["avg_delivery_days"] is None and report["avg_warehouse_days"] is None
+    assert report["avg_delivery_hours"] is None and report["avg_warehouse_hours"] is None
     assert report["delivered_price_by_currency"] == []
 
 
@@ -124,8 +124,8 @@ def test_report_times_delays_and_prices_per_currency(client_for, org_a, owner):
 
     body = client_for(user).get(REPORT).json()
     assert body["delivered"] == 2
-    assert body["avg_delivery_days"] == pytest.approx(4.0, abs=0.1)
-    assert body["avg_warehouse_days"] == pytest.approx(2.0, abs=0.1)
+    assert body["avg_delivery_hours"] == pytest.approx(96.0, abs=0.5)
+    assert body["avg_warehouse_hours"] == pytest.approx(48.0, abs=0.5)
     assert body["delivered_late"] == 1
     assert body["delivered_price_by_currency"] == [
         {"currency": "KGS", "total": "1000.00", "shipments": 1},

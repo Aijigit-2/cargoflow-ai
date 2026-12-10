@@ -9,7 +9,6 @@ import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage'
 import { LoginPage } from '@/pages/auth/LoginPage'
 import { RegisterPage } from '@/pages/auth/RegisterPage'
 import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage'
-import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import type { Role } from '@/types/auth'
 
@@ -27,6 +26,7 @@ const trips = () => import('@/pages/trips')
 const customers = () => import('@/pages/customers')
 const documents = () => import('@/pages/documents')
 const portal = () => import('@/pages/portal')
+const notifications = () => import('@/pages/notifications/NotificationsPage')
 const page = <M,>(load: () => Promise<M>, pick: (module: M) => RouteObject['Component']) => ({
   lazy: async () => ({ Component: pick(await load()) }),
 })
@@ -49,6 +49,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, ...page(portal, (m) => m.PortalShipmentsPage) },
       { path: 'shipments/:trackingNumber', ...page(portal, (m) => m.PortalShipmentPage) },
+      { path: 'notifications', ...page(notifications, (m) => m.NotificationsPage) },
     ],
   },
   {
@@ -58,7 +59,13 @@ export const routes: RouteObject[] = [
       </RequireAuth>
     ),
     children: [
-      { index: true, element: <HomePage /> },
+      { index: true, ...page(() => import('@/pages/dashboard/DashboardPage'), (m) => m.DashboardPage) },
+      {
+        path: 'analytics',
+        element: onlyFor(['OWNER', 'MANAGER']),
+        children: [{ index: true, ...page(() => import('@/pages/analytics/AnalyticsPage'), (m) => m.AnalyticsPage) }],
+      },
+      { path: 'notifications', ...page(notifications, (m) => m.NotificationsPage) },
       { path: 'shipments', ...page(shipments, (m) => m.ShipmentsPage) },
       { path: 'shipments/new', ...page(shipments, (m) => m.ShipmentFormPage) },
       { path: 'shipments/:id', ...page(shipments, (m) => m.ShipmentDetailPage) },

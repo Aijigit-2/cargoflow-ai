@@ -88,10 +88,10 @@ def dashboard(org, period: Period) -> dict:
     }  # fmt: skip
 
 
-def _avg_days(queryset, start: str, end: str) -> float | None:
+def _avg_hours(queryset, start: str, end: str) -> float | None:
     duration = ExpressionWrapper(F(end) - F(start), output_field=DurationField())
     value = queryset.aggregate(avg=Avg(duration, output_field=DurationField()))["avg"]
-    return round(value.total_seconds() / 86400, 1) if value is not None else None
+    return round(value.total_seconds() / 3600, 1) if value is not None else None
 
 
 def report(org, period: Period) -> dict:
@@ -119,8 +119,8 @@ def report(org, period: Period) -> dict:
         "period": {"date_from": period.first_day, "date_to": period.last_day},
         "created": created.count(),
         "delivered": delivered.count(),
-        "avg_delivery_days": _avg_days(delivered, "created_at", "delivered_at"),
-        "avg_warehouse_days": _avg_days(departed, "received_at", "departed_at"),
+        "avg_delivery_hours": _avg_hours(delivered, "created_at", "delivered_at"),
+        "avg_warehouse_hours": _avg_hours(departed, "received_at", "departed_at"),
         "delivered_late": len(late),
         "exceptions": _events(org, period, S.EXCEPTION).values("shipment").distinct().count(),
         "overdue_now": overdue(org).count(),

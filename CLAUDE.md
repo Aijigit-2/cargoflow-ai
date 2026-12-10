@@ -21,7 +21,9 @@ AI = обработка документов (OCR + извлечение пол�
 - PHASE 6 (Client portal) — завершена 2026-12-10: приглашение клиента из карточки (Membership CLIENT + customer),
   `/api/v1/portal/` (свои грузы, история, открытые документы), публичная ссылка по токену `/t/<token>`
   (лимит 30/мин, отзыв, выключение владельцем), «Видно клиенту» у документов.
-- Следующая: PHASE 7 — уведомления и аналитика (Dashboard).
+- PHASE 7 (Notifications + Analytics) — завершена 2026-12-10: уведомления в приложении + email (Celery, dedup,
+  retry, статусы доставки), Dashboard и аналитика из БД с периодами, экспорт CSV, Recharts.
+- Следующая: PHASE 8 — тарифы и подписки (ручная активация).
 
 ## Стек (зафиксированные версии на 2026-12-10)
 - Backend: Python 3.12 (в Docker), Django 6.1, DRF 3.18, SimpleJWT 5.5, drf-spectacular 0.30,
@@ -29,7 +31,7 @@ AI = обработка документов (OCR + извлечение пол�
 - ML: PaddleOCR 3.x + PaddlePaddle 3.3 (CPU), OpenCV headless, scikit-learn, pandas, numpy.
   PyMuPDF для PDF → изображения. XGBoost — НЕ ставить до появления данных.
 - Frontend: React 19 + TypeScript + Vite 8, Tailwind 4, React Router, TanStack Query,
-  React Hook Form + Zod, Axios, Recharts, lucide-react. shadcn/ui допускается.
+  React Hook Form + Zod, Axios, Recharts 3.11, lucide-react. shadcn/ui допускается.
 - PDF/этикетки: ReportLab (+ встроенные QR/Code128) — без системных зависимостей.
 - Хранилище файлов: S3-совместимое (SeaweedFS в dev; MinIO больше не публикует образы в Docker Hub) через django-storages, приватный бакет, presigned URLs.
 - Infra: Docker Compose (dev + prod профили), Nginx в prod.
@@ -45,6 +47,8 @@ docs/
 (статусы рейса — `change_status(via_trip=True)`). Ошибка бизнес-правила = `ValidationError(..., code="...")`
 → в ответе `error.reason`. Загрузки изображений — только через `core/uploads.validate_image`,
 выдача файлов — `core/storage.presigned_url`. PDF — `core/pdf.py` (шрифты DejaVu для кириллицы).
+Уведомления создаёт только `notifications/services.on_status_event` (вызывается из `change_status`).
+Цифры Dashboard/аналитики — только из БД (`analytics/metrics.py`), никаких констант.
 Кабинет клиента и трекинг — `apps/tracking` (`access.get_client_membership` для /portal/, никогда staff-членство).
 Документы: OCR только предлагает поля, груз создаёт `documents/services.confirm_document` (человек).
 `backend/ml` — без Django; качество OCR — `manage.py evaluate_ocr <папка>` на реальных образцах.
