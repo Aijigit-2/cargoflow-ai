@@ -1,0 +1,78 @@
+# CLAUDE.md — CargoFlow AI
+
+B2B SaaS для небольших транспортно-экспедиторских компаний (KG → KZ → UZ).
+Процесс: Заявка → Приём → Склад → Консолидация → Рейс → Транзит → Доставка → Закрытие.
+AI = обработка документов (OCR + извлечение полей) с обязательной проверкой человеком.
+
+Источник требований — мастер-промпт пользователя (`docs/master-prompt.md`, добавить при подключении репо).
+Архитектура и решения: `docs/architecture.md`. План фаз: `docs/roadmap.md`.
+
+## Текущий статус
+- PHASE 0 (аудит) — завершена 2026-12-10. Кода ещё нет.
+- Следующая: PHASE 1 — Foundation.
+
+## Стек (зафиксированные версии на 2026-12-10)
+- Backend: Python 3.12 (в Docker), Django 6.1, DRF 3.18, SimpleJWT 5.5, drf-spectacular 0.30,
+  django-filter, Celery 5.7, Redis 7, PostgreSQL 16.
+- ML: PaddleOCR 3.x + PaddlePaddle 3.3 (CPU), OpenCV headless, scikit-learn, pandas, numpy.
+  PyMuPDF для PDF → изображения. XGBoost — НЕ ставить до появления данных.
+- Frontend: React 19 + TypeScript + Vite 8, Tailwind 4, React Router, TanStack Query,
+  React Hook Form + Zod, Axios, Recharts, lucide-react. shadcn/ui допускается.
+- PDF/этикетки: ReportLab (+ встроенные QR/Code128) — без системных зависимостей.
+- Хранилище файлов: S3-совместимое (MinIO в dev) через django-storages, приватные бакеты, presigned URLs.
+- Infra: Docker Compose (dev + prod профили), Nginx в prod.
+
+## Структура
+```
+backend/   config/ (settings/base.py, dev.py, prod.py, test.py), apps/<module>/, ml/, tests/
+frontend/  src/{app,components,features,layouts,pages,hooks,services,types,utils,assets}
+infrastructure/ docker/, nginx/, scripts/
+docs/
+```
+Django-приложения: accounts, organizations, customers, shipments (вкл. packages, статусы),
+warehouse, trips, documents, tracking, notifications, analytics, billing, audit.
+Отдельное приложение создаётся только когда у него есть свои модели/эндпоинты.
+
+## Обязательные правила
+1. **Tenant isolation на backend.** Каждая бизнес-модель наследует `OrganizationScopedModel`
+   (FK `organization`, индекс). Вьюсеты наследуют `OrganizationScopedViewSet`, который
+   фильтрует queryset по организации из membership текущего пользователя и проставляет
+   организацию при создании. Никогда не брать organization_id из тела запроса.
+2. **RBAC**: роли OWNER, MANAGER, WAREHOUSE, DISPATCHER, CLIENT на `Membership`.
+   Права — DRF permission-классы, матрица в `docs/security.md`. CLIENT не имеет доступа к /api/v1/ внутренней панели — только /api/v1/portal/.
+3. **Статусы** меняются только через сервис (`shipments/services.py::change_status`),
+   который проверяет таблицу переходов и пишет `StatusEvent` в той же транзакции.
+4. **Бизнес-логика — в `services.py`**, не во views/serializers.
+5. Деньги — `DecimalField` + валюта (KGS/KZT/UZS/USD/CNY). Никаких float.
+6. Единицы: размеры — **см**, вес — **кг**, объём — **м³** (`L*W*H/1_000_000`, 3 знака).
+7. Даты в БД — UTC, `TIME_ZONE="Asia/Bishkek"` для отображения.
+8. Публичный трекинг — только по случайному токену (`secrets.token_urlsafe(24)`), rate limit.
+9. Документы — приватное хранилище, выдача только через проверку прав + presigned URL с коротким TTL.
+10. OCR **никогда** не создаёт/меняет груз без подтверждения пользователя.
+11. ML-метрики — только на реальном отложенном тест-сете. Синтетика помечается как синтетика.
+12. Не хранить секреты в git; `.env` в `.gitignore`, шаблон — `.env.example`.
+13. Демо-данные — только через `manage.py seed_demo`, организация с флагом `is_demo=True`.
+14. Файлы < ~400 строк; модули маленькие.
+15. Нет кнопок-заглушек и TODO в критичных местах. Нет захардкоженных цифр на Dashboard.
+
+## Команды (появятся в PHASE 1)
+```
+docker compose up -d --build                 # dev-стек
+docker compose exec backend python manage.py migrate
+docker compose exec backend python manage.py createsuperuser
+docker compose exec backend pytest            # backend-тесты
+docker compose exec frontend npm test         # frontend-тесты
+docker compose exec backend python manage.py seed_demo
+```
+В облачном контейнере Claude docker-демон запускается вручную: `sudo dockerd > /tmp/dockerd.log 2>&1 &`.
+
+## Тесты
+pytest + pytest-django + factory_boy. Обязательные классы тестов: межорганизационный доступ,
+права ролей, переходы статусов, рейсы (двойное назначение), загрузка файлов, OCR без авто-создания,
+идемпотентность уведомлений. Этап не считается завершённым, если тесты красные.
+
+## Отчёт после каждой фазы
+PHASE / CREATED / MODIFIED / DATABASE / API / TESTS / RESULT / ISSUES / NEXT.
+
+## Git
+Ветка на каждую фазу (`phase-1-foundation` …), PR в main. Коммиты на английском, кратко.

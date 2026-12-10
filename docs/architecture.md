@@ -1,0 +1,92 @@
+# CargoFlow AI — архитектура (PHASE 0)
+
+Дата: 2026-12-10. Статус: предложено, ждёт подтверждения.
+
+## 1. Общая схема
+
+```
+ Browser (React SPA: staff panel + client portal + public tracking page)
+        │ HTTPS
+     Nginx ── /        → static frontend
+        │   ── /api/    → Django (gunicorn)
+        │
+   Django + DRF (modular monolith) ──── PostgreSQL 16
+        │              │
+        │              └── S3/MinIO (приватные бакеты: документы, фото)
+        │
+      Redis ── Celery worker "default" (уведомления, PDF)
+           └── Celery worker "ocr"     (PaddleOCR, отдельный Docker-образ)
+```
+
+**Почему OCR в отдельном воркере/образе:** PaddlePaddle + модели весят ~1–2 ГБ и
+грузят CPU. Основной backend-образ остаётся лёгким, а OCR-задачи не блокируют API.
+Это один код (тот же репозиторий, тот же Django), просто другой образ и очередь — не микросервис.
+
+## 2. Ключевые решения (ADR)
+
+| # | Решение | Причина |
+|---|---|---|
+| 1 | Modular monolith, Django-apps по доменам | Один разработчик, простая отладка и деплой |
+| 2 | Shared DB, shared schema, `organization_id` в каждой бизнес-таблице | Проще, чем schema-per-tenant; изоляция через базовый QuerySet/ViewSet + тесты |
+| 3 | JWT: access (15 мин) в памяти SPA, refresh (7 дней) в httpOnly Secure cookie, ротация + blacklist | Нет токенов в localStorage → меньше риск XSS-кражи |
+| 4 | Shipment = заказ/груз; Package = место (коробка/паллета) внутри груза | Количество мест, веса и этикетки по местам |
+| 5 | Статусы — явная таблица переходов в сервисе, `StatusEvent` пишется в той же транзакции | Запрет произвольных переходов, полная история |
+| 6 | Один активный рейс на груз: частичный UNIQUE-индекс на `TripShipment(shipment)` где `is_active=true` | Защита на уровне БД, а не только кода |
+| 7 | ReportLab для манифеста и этикеток (QR + Code128) | Нет системных зависимостей, надёжно в Docker |
+| 8 | PyMuPDF для PDF → PNG (лимит страниц и DPI в конфиге) | Быстро, без poppler |
+| 9 | Классификация документов: сначала правила/словари, ML (TF-IDF + LogReg) — экспериментально, когда будет ≥ ~50 реальных размеченных документов на класс | Нельзя честно обучать на выдуманных данных |
+| 10 | DOCX в MVP не обрабатываем OCR-ом (только хранение) | Безопасность и объём работ |
+| 11 | Клиент (CLIENT) — `Membership` с ролью CLIENT и FK на `Customer`; отдельный набор эндпоинтов `/api/v1/portal/` | Клиент физически не может попасть во внутренние API |
+| 12 | Платёжного шлюза нет; подписка активируется вручную (Django admin) | Требование промпта |
+| 13 | Python 3.12 в Docker (не 3.13) | Максимальная совместимость Paddle/OpenCV; Django 6.1 требует ≥3.12 |
+
+## 3. Модель данных (черновик, детали — в docs/database.md в PHASE 2–3)
+
+- **Organization**(name, slug, country, currency, is_demo, public_tracking_enabled)
+- **User** (custom, email-логин) ↔ **Membership**(user, organization, role, customer?, is_active)
+- **Customer**(org, name, phone, email, company, notes)
+- **Shipment**(org, tracking_number UNIQUE, internal_number, customer, sender/recipient name+phone,
+  origin/destination country+city, weight_kg, length/width/height_cm, volume_m3, pieces, cargo_type,
+  price Decimal + currency, status, planned_delivery_at, created_by)
+- **Package**(org, shipment, seq, weight, dims, barcode)
+- **StatusEvent**(org, shipment, from_status, to_status, user, comment, metadata JSON, created_at)
+- **WarehouseLocation**(org, code, name) / **WarehouseEvent**(org, shipment, type, location, weight, dims, damaged, comment, user)
+- **Trip**(org, number, origin, destination, departure/eta/arrived_at, carrier, vehicle, driver, status)
+- **TripShipment**(org, trip, shipment, is_active, added_at, removed_at) + partial unique
+- **TripStatusEvent**
+- **Document**(org, file key, mime, size, sha256, kind, shipment?/trip?/customer?, visible_to_client, uploaded_by)
+- **OCRResult**(document, status, pages JSON, text, mean_confidence, duration_ms, engine_version)
+- **DocumentClassification**(document, predicted_kind, method rules/ml, confidence)
+- **ExtractedField**(document, field, value, source_span, confidence, review_status, corrected_value)
+- **TrackingToken**(org, shipment, token UNIQUE, is_active, expires_at)
+- **Notification**(org, recipient, channel, event, payload, status, attempts, dedup_key UNIQUE)
+- **AuditLog**(org, user, action, object_type, object_id, changes JSON, ip)
+- **Plan**, **Subscription**(org, plan, status trial/active/past_due/cancelled, period), **BillingRecord**
+
+## 4. Статусы груза — допустимые переходы
+
+```
+CREATED → RECEIVED | CANCELLED
+RECEIVED → IN_WAREHOUSE | EXCEPTION | CANCELLED
+IN_WAREHOUSE → READY_FOR_DISPATCH | EXCEPTION | CANCELLED
+READY_FOR_DISPATCH → ASSIGNED_TO_TRIP | IN_WAREHOUSE | EXCEPTION
+ASSIGNED_TO_TRIP → IN_TRANSIT (только через отправку рейса) | READY_FOR_DISPATCH (снятие с рейса)
+IN_TRANSIT → ARRIVED_AT_DESTINATION (через прибытие рейса) | EXCEPTION
+ARRIVED_AT_DESTINATION → OUT_FOR_DELIVERY | IN_WAREHOUSE (перегруз/следующий рейс) | EXCEPTION
+OUT_FOR_DELIVERY → DELIVERED | EXCEPTION
+EXCEPTION → (предыдущий рабочий статус) | CANCELLED
+DELIVERED, CANCELLED — конечные
+```
+Переходы, привязанные к рейсу, разрешены только из сервиса рейсов.
+
+## 5. Технические риски
+
+| Риск | Влияние | Что делаем |
+|---|---|---|
+| Объём работ огромный для одного человека | Высокое | Жёсткий MVP-срез (roadmap.md), AI-модуль после рабочего ядра |
+| PaddleOCR: качество на русских/кыргызских сканах, особенно рукописных | Высокое | В PHASE 5 — замер CER/WER на 20–30 реальных документах до обещаний; кириллическая модель PP-OCRv5 проверяется отдельно |
+| PaddleOCR на CPU медленный (секунды на страницу), тяжёлый образ | Среднее | Отдельный worker, лимит страниц, mobile-модели |
+| Нет реальных документов для обучения/оценки | Высокое | Начать собирать сейчас (интервью с 3–5 экспедиторами); до этого — правила |
+| Утечка данных между организациями | Критическое | Базовые классы + обязательные тесты на каждый эндпоинт |
+| Хранение данных контейнера Claude временное | Среднее | Нужен GitHub-репозиторий до начала PHASE 1 |
+| Платежи в KG | Низкое (вне MVP) | Ручная активация |
