@@ -8,8 +8,13 @@ import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage'
 import { LoginPage } from '@/pages/auth/LoginPage'
 import { RegisterPage } from '@/pages/auth/RegisterPage'
 import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage'
+import { CustomerDetailPage } from '@/pages/customers/CustomerDetailPage'
+import { CustomersPage } from '@/pages/customers/CustomersPage'
 import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { ShipmentDetailPage } from '@/pages/shipments/ShipmentDetailPage'
+import { ShipmentFormPage } from '@/pages/shipments/ShipmentFormPage'
+import { ShipmentsPage } from '@/pages/shipments/ShipmentsPage'
 import { SystemStatusPage } from '@/pages/SystemStatusPage'
 import { TeamPage } from '@/pages/TeamPage'
 
@@ -29,6 +34,12 @@ export const routes: RouteObject[] = [
     ),
     children: [
       { index: true, element: <HomePage /> },
+      { path: 'shipments', element: <ShipmentsPage /> },
+      { path: 'shipments/new', element: <ShipmentFormPage /> },
+      { path: 'shipments/:id', element: <ShipmentDetailPage /> },
+      { path: 'shipments/:id/edit', element: <ShipmentFormPage /> },
+      { path: 'customers', element: <CustomersPage /> },
+      { path: 'customers/:id', element: <CustomerDetailPage /> },
       {
         path: 'team',
         element: (

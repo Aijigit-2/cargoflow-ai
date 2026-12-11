@@ -6,6 +6,8 @@ api_v1 = [
     path("", include("apps.core.urls")),
     path("auth/", include("apps.accounts.urls")),
     path("organizations/", include("apps.organizations.urls")),
+    path("customers/", include("apps.customers.urls")),
+    path("shipments/", include("apps.shipments.urls")),
 ]
 
 urlpatterns = [

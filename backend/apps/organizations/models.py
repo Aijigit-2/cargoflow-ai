@@ -15,6 +15,18 @@ class Country(models.TextChoices):
     UZ = "UZ", "Узбекистан"
 
 
+class RouteCountry(models.TextChoices):
+    """Countries that appear on routes (origin/destination). Wider than the countries we serve."""
+
+    KG = "KG", "Кыргызстан"
+    KZ = "KZ", "Казахстан"
+    UZ = "UZ", "Узбекистан"
+    TJ = "TJ", "Таджикистан"
+    RU = "RU", "Россия"
+    CN = "CN", "Китай"
+    TR = "TR", "Турция"
+
+
 class Currency(models.TextChoices):
     KGS = "KGS", "Сом"
     KZT = "KZT", "Тенге"
@@ -108,3 +120,17 @@ class Invitation(OrganizationScopedModel):
 
     def __str__(self) -> str:
         return f"Invitation {self.email} → {self.organization}"
+
+
+class Counter(models.Model):
+    """Per-organization sequential numbers (e.g. shipment numbers). Use services.next_number()."""
+
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="+")
+    key = models.CharField(max_length=32)
+    value = models.PositiveBigIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["organization", "key"], name="uniq_counter_org_key")]
+
+    def __str__(self) -> str:
+        return f"{self.key}={self.value}"

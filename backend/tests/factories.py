@@ -36,3 +36,33 @@ class MembershipFactory(factory.django.DjangoModelFactory):
     user = factory.SubFactory(UserFactory)
     organization = factory.SubFactory(OrganizationFactory)
     role = Role.MANAGER
+
+
+class CustomerFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = "customers.Customer"
+
+    organization = factory.SubFactory(OrganizationFactory)
+    name = factory.Faker("name")
+    phone = factory.Sequence(lambda n: f"+996 555 {n:06d}")
+
+
+def make_shipment(organization, user=None, customer=None, **overrides):
+    """Create a shipment through the service, as the API does (internal number + initial StatusEvent)."""
+    from apps.shipments.services import create_shipment
+
+    data = {
+        "customer": customer or CustomerFactory(organization=organization),
+        "description": "Одежда, 3 мешка",
+        "sender_name": "Guangzhou Textile Co",
+        "recipient_name": "Асель",
+        "recipient_phone": "+996 700 111 222",
+        "origin_country": "CN",
+        "origin_city": "Guangzhou",
+        "destination_country": "KG",
+        "destination_city": "Бишкек",
+        "weight_kg": "42.500",
+        "pieces": 3,
+    }
+    data.update(overrides)
+    return create_shipment(organization=organization, user=user, **data)

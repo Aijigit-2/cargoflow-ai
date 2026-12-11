@@ -38,6 +38,30 @@
 | GET/POST | `invitations/` (`?status=open`) | OWNER |
 | POST | `invitations/<id>/revoke/` | OWNER |
 
+## Customers — `/customers/`
+
+| Метод | Путь | Роли |
+|---|---|---|
+| GET | `/`, `/<id>/` (`?search=`, `?is_active=`, `?city=`, `?ordering=name`) | любой сотрудник |
+| POST, PATCH | `/`, `/<id>/` | OWNER, MANAGER |
+| DELETE | `/<id>/` — только без грузов, иначе 400 `customer_in_use` | OWNER, MANAGER |
+
+## Shipments — `/shipments/`
+
+| Метод | Путь | Роли |
+|---|---|---|
+| GET | `/` — фильтры `status` (несколько), `customer`, `cargo_type`, `origin_city`, `destination_city`, `created_from/to`, `planned_from/to`; `search`; `ordering` | любой сотрудник |
+| GET | `/<id>/` — включает `allowed_transitions` для роли текущего пользователя | любой сотрудник |
+| POST, PATCH | `/`, `/<id>/` | OWNER, MANAGER |
+| DELETE | `/<id>/` — только статус CREATED без операций | OWNER, MANAGER |
+| POST | `/<id>/status/` `{status, comment}` | по таблице ролей статусов |
+| GET | `/<id>/history/` | любой сотрудник |
+| GET / POST | `/<id>/packages/` | чтение — все; добавление — OWNER, MANAGER, WAREHOUSE |
+| DELETE | `/<id>/packages/<package_id>/` | OWNER, MANAGER, WAREHOUSE |
+
+Стоимость (`price`, `currency`) не отдаётся и не принимается для роли WAREHOUSE.
+Если у груза есть места (packages), вес, размеры и количество мест считаются по ним — менять их в грузе нельзя.
+
 ## System
 
 `GET /health/` — без авторизации; 200 или 503 со статусом PostgreSQL, Redis и S3.

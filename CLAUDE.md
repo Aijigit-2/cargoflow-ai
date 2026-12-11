@@ -11,7 +11,8 @@ AI = обработка документов (OCR + извлечение пол�
 - PHASE 0 (аудит) — завершена 2026-12-10.
 - PHASE 1 (Foundation) — завершена 2026-12-10: каркас backend/frontend, docker-compose, health, CI.
 - PHASE 2 (Auth + multi-tenancy) — завершена 2026-12-10: JWT (refresh в httpOnly cookie), Organization/Membership/Invitation, RBAC.
-- Следующая: PHASE 3 — Customers, Shipments, статусы.
+- PHASE 3 (Core operations) — завершена 2026-12-10: клиенты, грузы, места, статусы с историей, поиск/фильтры.
+- Следующая: PHASE 4 — склад и рейсы (переходы TRIP_ONLY в `shipments/statuses.py` ждут сервис рейсов).
 
 ## Стек (зафиксированные версии на 2026-12-10)
 - Backend: Python 3.12 (в Docker), Django 6.1, DRF 3.18, SimpleJWT 5.5, drf-spectacular 0.30,
@@ -76,6 +77,7 @@ Swagger: http://localhost:8000/api/docs/. Frontend ходит в API через 
 `network: host`, build-args прокси и build-secret `extra_ca` (Dockerfile-ы его поддерживают).
 
 ## Тесты
+`docker compose exec -u root backend python manage.py makemigrations` — в контейнере пользователь app не может писать в смонтированный код.
 pytest + pytest-django + factory_boy. Обязательные классы тестов: межорганизационный доступ,
 права ролей, переходы статусов, рейсы (двойное назначение), загрузка файлов, OCR без авто-создания,
 идемпотентность уведомлений. Этап не считается завершённым, если тесты красные.

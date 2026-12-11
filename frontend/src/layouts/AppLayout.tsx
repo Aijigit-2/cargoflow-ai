@@ -1,10 +1,12 @@
-import { Activity, LogOut, Truck, Users } from 'lucide-react'
+import { Activity, Contact, LogOut, Package, Truck, Users } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 
 import { useAuth } from '@/features/auth/AuthContext'
 import { type Role, roleLabels } from '@/types/auth'
 
 const navItems: { to: string; label: string; icon: typeof Activity; roles?: Role[] }[] = [
+  { to: '/shipments', label: 'Грузы', icon: Package },
+  { to: '/customers', label: 'Клиенты', icon: Contact },
   { to: '/team', label: 'Команда', icon: Users, roles: ['OWNER', 'MANAGER'] },
   { to: '/system', label: 'Статус системы', icon: Activity },
 ]
