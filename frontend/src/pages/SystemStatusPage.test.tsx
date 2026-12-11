@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event'
 
 import { ApiError } from '@/services/api'
 import * as healthService from '@/services/health'
-import { renderRoute } from '@/test/renderWithProviders'
+import { makeUser, renderRoute } from '@/test/renderWithProviders'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -12,7 +12,7 @@ test('shows dependency statuses from the API', async () => {
     status: 'degraded',
     checks: { database: { status: 'ok', latency_ms: 1.2 }, redis: { status: 'error', error: 'ConnectionError' } },
   })
-  renderRoute('/')
+  renderRoute('/system', makeUser())
 
   expect(await screen.findByText('Частично недоступно')).toBeInTheDocument()
   expect(screen.getByText('PostgreSQL')).toBeInTheDocument()
@@ -24,15 +24,14 @@ test('shows an error state with retry when the API is unreachable', async () => 
   const spy = vi
     .spyOn(healthService, 'fetchHealth')
     .mockRejectedValue(new ApiError('Сервер недоступен. Проверьте подключение.', null, 'network_error'))
-  renderRoute('/')
+  renderRoute('/system', makeUser())
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Сервер недоступен')
   await userEvent.click(screen.getByRole('button', { name: 'Повторить' }))
   expect(spy).toHaveBeenCalledTimes(2)
 })
 
-test('unknown route renders the not-found page', () => {
-  vi.spyOn(healthService, 'fetchHealth').mockResolvedValue({ status: 'ok', checks: {} })
+test('unknown route renders the not-found page', async () => {
   renderRoute('/no-such-page')
-  expect(screen.getByText('Страница не найдена')).toBeInTheDocument()
+  expect(await screen.findByText('Страница не найдена')).toBeInTheDocument()
 })

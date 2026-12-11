@@ -10,7 +10,8 @@ AI = обработка документов (OCR + извлечение пол�
 ## Текущий статус
 - PHASE 0 (аудит) — завершена 2026-12-10.
 - PHASE 1 (Foundation) — завершена 2026-12-10: каркас backend/frontend, docker-compose, health, CI.
-- Следующая: PHASE 2 — Auth + multi-tenancy.
+- PHASE 2 (Auth + multi-tenancy) — завершена 2026-12-10: JWT (refresh в httpOnly cookie), Organization/Membership/Invitation, RBAC.
+- Следующая: PHASE 3 — Customers, Shipments, статусы.
 
 ## Стек (зафиксированные версии на 2026-12-10)
 - Backend: Python 3.12 (в Docker), Django 6.1, DRF 3.18, SimpleJWT 5.5, drf-spectacular 0.30,
@@ -35,12 +36,15 @@ warehouse, trips, documents, tracking, notifications, analytics, billing, audit.
 Отдельное приложение создаётся только когда у него есть свои модели/эндпоинты.
 
 ## Обязательные правила
-1. **Tenant isolation на backend.** Каждая бизнес-модель наследует `OrganizationScopedModel`
-   (FK `organization`, индекс). Вьюсеты наследуют `OrganizationScopedViewSet`, который
-   фильтрует queryset по организации из membership текущего пользователя и проставляет
-   организацию при создании. Никогда не брать organization_id из тела запроса.
+1. **Tenant isolation на backend.** Каждая бизнес-модель наследует
+   `apps.organizations.models.OrganizationScopedModel`. Вьюсеты наследуют
+   `apps.organizations.viewsets.OrganizationScopedViewSet` (или `OrganizationScopedMixin` + нужные mixins):
+   queryset фильтруется по организации, `perform_create` проставляет её. Текущее членство —
+   `apps.organizations.tenancy.get_membership(request)` (заголовок `X-Organization` при нескольких компаниях).
+   Никогда не брать organization_id из тела запроса. Чужой объект → 404.
+   Для каждого нового эндпоинта — тест «компания B не видит/не меняет данные компании A».
 2. **RBAC**: роли OWNER, MANAGER, WAREHOUSE, DISPATCHER, CLIENT на `Membership`.
-   Права — DRF permission-классы, матрица в `docs/security.md`. CLIENT не имеет доступа к /api/v1/ внутренней панели — только /api/v1/portal/.
+   Права — `OrganizationRolePermission` с `required_roles` / `action_roles` во view; матрица в `docs/security.md`. CLIENT не имеет доступа к /api/v1/ внутренней панели — только /api/v1/portal/.
 3. **Статусы** меняются только через сервис (`shipments/services.py::change_status`),
    который проверяет таблицу переходов и пишет `StatusEvent` в той же транзакции.
 4. **Бизнес-логика — в `services.py`**, не во views/serializers.

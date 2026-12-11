@@ -8,3 +8,7 @@ STORAGES = {
 }
 CELERY_TASK_ALWAYS_EAGER = True
 LOGGING["handlers"]["console"]["formatter"] = "plain"  # noqa: F405
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+MAILERS = {"default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend"}}
+JWT_REFRESH_COOKIE_SECURE = False
+SIMPLE_JWT = {**SIMPLE_JWT, "SIGNING_KEY": "test-only-signing-key-0123456789abcdef0123456789"}  # noqa: F405

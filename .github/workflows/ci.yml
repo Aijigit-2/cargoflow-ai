@@ -40,6 +40,7 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: python manage.py makemigrations --check --dry-run --settings=config.settings.test
+      - run: python manage.py spectacular --settings=config.settings.test --validate --fail-on-warn --file /tmp/schema.yml
       - run: pytest
 
   frontend:
