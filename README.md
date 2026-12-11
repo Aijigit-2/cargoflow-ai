@@ -3,16 +3,25 @@
 B2B SaaS для небольших транспортно-экспедиторских компаний Центральной Азии:
 грузы, склад, рейсы, документы и распознавание документов (OCR) с проверкой человеком.
 
-> Статус: **PHASE 3 — клиенты, грузы, статусы**. Бизнес-модули появляются по плану в [docs/roadmap.md](docs/roadmap.md).
+> Статус: все 9 фаз плана выполнены ([docs/roadmap.md](docs/roadmap.md)). Выкладка на сервер: [docs/deployment.md](docs/deployment.md).
 
 ## Быстрый старт (Docker)
 
 Нужны Docker и Docker Compose v2.
 
 ```bash
-cp .env.example .env          # поменяйте секреты
-docker compose up -d --build
+cp .env.example .env          # поменяйте секреты (Windows PowerShell: Copy-Item .env.example .env)
+docker compose up -d --build  # всё, кроме OCR
+docker compose exec backend python manage.py seed_demo   # демо-компания (по желанию)
 ```
+
+Распознавание документов (`ocr-worker`, образ ~1.5 ГБ) включается отдельно:
+`docker compose --profile ocr up -d --build`. Без него загруженные документы ждут в очереди.
+
+Медленный или нестабильный интернет: pip и npm в сборке сами повторяют загрузку (до 10 раз);
+если PyPI всё равно не отвечает, укажите зеркало:
+`docker compose build --build-arg PIP_INDEX_URL=<зеркало>/simple`.
+На Windows держите проект вне OneDrive (например, `C:\dev\cargoflow-ai`): синхронизация мешает Docker.
 
 | Сервис | Адрес |
 |---|---|
@@ -67,7 +76,8 @@ docker compose exec backend python manage.py activate_subscription <slug-ком�
 
 ## OCR (распознавание документов)
 
-Сканы и фото обрабатывает отдельный сервис `ocr-worker` (PaddleOCR, очередь `ocr`).
+Сканы и фото обрабатывает отдельный сервис `ocr-worker` (PaddleOCR, очередь `ocr`); в dev он запускается
+с профилем: `docker compose --profile ocr up -d --build`.
 PDF с текстовым слоем читаются без OCR. При первом скане worker скачивает модели
 (~200 МБ) в том `ocr-models`; источник задаётся `PADDLE_PDX_MODEL_SOURCE`
 (`huggingface` | `bos` | `modelscope` | `aistudio`). Поля, найденные OCR, — только

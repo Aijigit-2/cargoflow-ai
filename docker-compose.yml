@@ -80,8 +80,10 @@ services:
       start_period: 20s
 
   # Separate image with PaddlePaddle + PaddleOCR (~1.5 GB); consumes only the "ocr" queue, one document at a time.
+  # Optional: started only with `--profile ocr`. Without it, uploaded documents wait in the queue until it starts.
   ocr-worker:
     <<: *backend
+    profiles: ["ocr"]
     build:
       context: ./backend
       dockerfile: ../infrastructure/docker/backend.Dockerfile
