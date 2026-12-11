@@ -1,2 +1,5 @@
-# Only for the OCR worker image (PHASE 5). Not installed in the API image.
+# Only for the OCR worker image (infrastructure/docker/backend.Dockerfile, target "ocr").
+# Not installed in the API image: the API never imports these packages.
 -r base.txt
+paddlepaddle==3.3.1
+paddleocr>=3.8,<3.9

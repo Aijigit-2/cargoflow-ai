@@ -10,6 +10,7 @@ import { ErrorState } from '@/components/ui/ErrorState'
 import { FormAlert } from '@/components/ui/FormAlert'
 import { Spinner } from '@/components/ui/Spinner'
 import { useAuth } from '@/features/auth/AuthContext'
+import { ShipmentDocuments } from '@/features/documents/ShipmentDocuments'
 import { useDeleteShipment, useShipment } from '@/features/shipments/api'
 import { PackagesCard } from '@/features/shipments/PackagesCard'
 import { ShipmentStatusBadge } from '@/features/shipments/ShipmentStatusBadge'
@@ -153,6 +154,12 @@ export function ShipmentDetailPage() {
           <Card title="Фото">
             <PhotoGallery shipmentId={s.id} />
           </Card>
+
+          {role !== 'WAREHOUSE' && (
+            <Card title="Документы">
+              <ShipmentDocuments shipmentId={s.id} />
+            </Card>
+          )}
         </div>
 
         <div className="space-y-6">

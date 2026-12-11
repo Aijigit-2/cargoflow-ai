@@ -21,6 +21,24 @@ USER app
 EXPOSE 8000
 CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
 
+# OCR worker: same code, plus PaddlePaddle + PaddleOCR (CPU). Consumes only the "ocr" queue.
+# OCR models are downloaded on first use into the volume mounted at /home/app/.paddlex
+# (source: PADDLE_PDX_MODEL_SOURCE = huggingface | bos | modelscope | aistudio).
+FROM base AS ocr
+# libgomp1: OpenMP runtime required by PaddlePaddle CPU.
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
+COPY requirements/ requirements/
+# PaddleX pulls the GUI build of OpenCV (needs libGL); swap it for the headless build of the same version.
+RUN --mount=type=secret,id=extra_ca,required=false \
+    if [ -f /run/secrets/extra_ca ]; then export PIP_CERT=/run/secrets/extra_ca; fi; \
+    pip install -r requirements/ml.txt \
+    && v=$(pip show opencv-contrib-python | sed -n 's/^Version: //p') \
+    && pip uninstall -y opencv-contrib-python && pip install "opencv-contrib-python-headless==$v"
+COPY . .
+RUN mkdir -p /home/app/.paddlex && chown app:app /home/app/.paddlex
+USER app
+CMD ["celery", "-A", "config", "worker", "-l", "info", "-Q", "ocr", "--concurrency", "1"]
+
 FROM base AS prod
 COPY requirements/ requirements/
 RUN --mount=type=secret,id=extra_ca,required=false \

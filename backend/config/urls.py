@@ -10,6 +10,7 @@ api_v1 = [
     path("shipments/", include("apps.shipments.urls")),
     path("warehouse/", include("apps.warehouse.urls")),
     path("trips/", include("apps.trips.urls")),
+    path("documents/", include("apps.documents.urls")),
 ]
 
 urlpatterns = [

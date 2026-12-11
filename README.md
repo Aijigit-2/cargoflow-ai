@@ -27,6 +27,15 @@ docker compose up -d --build
 Откройте http://localhost:5173/register и зарегистрируйте компанию. Письма (сброс пароля, приглашения)
 в dev выводятся в лог: `docker compose logs backend`.
 
+## OCR (распознавание документов)
+
+Сканы и фото обрабатывает отдельный сервис `ocr-worker` (PaddleOCR, очередь `ocr`).
+PDF с текстовым слоем читаются без OCR. При первом скане worker скачивает модели
+(~200 МБ) в том `ocr-models`; источник задаётся `PADDLE_PDX_MODEL_SOURCE`
+(`huggingface` | `bos` | `modelscope` | `aistudio`). Поля, найденные OCR, — только
+предложение: груз создаётся после проверки человеком на экране «Документы».
+Качество на реальных образцах: `python manage.py evaluate_ocr <папка>` (CER/WER).
+
 ## Частые команды
 
 ```bash

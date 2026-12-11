@@ -96,6 +96,24 @@
 | GET | `/<id>/history/` | любой сотрудник |
 | GET | `/<id>/manifest/` — PDF «Внутренний транспортный манифест» (не официальный документ, без цен) | любой сотрудник |
 
+## Documents — `/documents/`
+
+Роли: OWNER, MANAGER, DISPATCHER (WAREHOUSE — нет: в инвойсах коммерческие суммы). Подтверждение, отклонение, удаление — OWNER, MANAGER.
+
+| Метод | Путь | Что делает |
+|---|---|---|
+| GET | `/` — фильтры `status`, `doc_type` (несколько), `shipment`; `search` | список |
+| POST | `/` multipart `file`, `shipment?` — PDF/JPG/PNG/WEBP до `MAX_DOCUMENT_SIZE_MB`, PDF до `MAX_DOCUMENT_PAGES` стр., без пароля. Тип проверяется по содержимому | загрузка → статус `QUEUED`, задача `ml.process_document` в очередь `ocr` после коммита |
+| GET | `/<id>/` — `pages[].preview_url` (подписанная ссылка), `extracted_fields[]` (`value`, `confidence`, `page`, `bbox` в долях страницы, `evidence`), `ocr`, `duplicate_of` | карточка для проверки |
+| GET | `/<id>/file/` → `{url, expires_in}` | подписанная ссылка на оригинал (`S3_SIGNED_URL_TTL`) |
+| POST | `/<id>/reprocess/` | повторно распознать (`FAILED`, `NEEDS_REVIEW`, зависший `PROCESSING` > 15 мин) |
+| POST | `/<id>/confirm/` `{doc_type, action: "create", shipment: {…как POST /shipments/}}` или `{doc_type, action: "attach", shipment_id}` | только из `NEEDS_REVIEW`; создаёт груз из **проверенных человеком** значений или привязывает к существующему |
+| POST | `/<id>/reject/` `{comment}` | отклонить с причиной |
+| DELETE | `/<id>/` | кроме `CONFIRMED` и `PROCESSING` |
+
+Статусы: `QUEUED → PROCESSING → NEEDS_REVIEW → CONFIRMED | REJECTED`, ошибка → `FAILED`.
+Распознавание само по себе никогда не создаёт и не меняет груз.
+
 ## System
 
 `GET /health/` — без авторизации; 200 или 503 со статусом PostgreSQL, Redis и S3.

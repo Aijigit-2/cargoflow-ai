@@ -24,6 +24,7 @@ const shipments = () => import('@/pages/shipments')
 const warehouse = () => import('@/pages/warehouse')
 const trips = () => import('@/pages/trips')
 const customers = () => import('@/pages/customers')
+const documents = () => import('@/pages/documents')
 const page = <M,>(load: () => Promise<M>, pick: (module: M) => RouteObject['Component']) => ({
   lazy: async () => ({ Component: pick(await load()) }),
 })
@@ -56,6 +57,14 @@ export const routes: RouteObject[] = [
       { path: 'trips/new', ...page(trips, (m) => m.TripFormPage) },
       { path: 'trips/:id', ...page(trips, (m) => m.TripDetailPage) },
       { path: 'trips/:id/edit', ...page(trips, (m) => m.TripFormPage) },
+      {
+        path: 'documents',
+        element: onlyFor(['OWNER', 'MANAGER', 'DISPATCHER']),
+        children: [
+          { index: true, ...page(documents, (m) => m.DocumentsPage) },
+          { path: ':id', ...page(documents, (m) => m.DocumentReviewPage) },
+        ],
+      },
       { path: 'customers', ...page(customers, (m) => m.CustomersPage) },
       { path: 'customers/:id', ...page(customers, (m) => m.CustomerDetailPage) },
       {

@@ -79,6 +79,24 @@ services:
       retries: 5
       start_period: 20s
 
+  # Separate image with PaddlePaddle + PaddleOCR (~1.5 GB); consumes only the "ocr" queue, one document at a time.
+  ocr-worker:
+    <<: *backend
+    build:
+      context: ./backend
+      dockerfile: ../infrastructure/docker/backend.Dockerfile
+      target: ocr
+    command: celery -A config worker -l info -Q ocr --concurrency 1 -n ocr@%h
+    volumes:
+      - ./backend:/app
+      - ocr-models:/home/app/.paddlex
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping -d ocr@$$HOSTNAME --timeout 5"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
   frontend:
     build:
       context: ./frontend
@@ -102,3 +120,4 @@ services:
 volumes:
   pgdata:
   s3data:
+  ocr-models:
