@@ -67,7 +67,7 @@ class ShipmentViewSet(OrganizationScopedViewSet):
         serializer.instance = services.update_shipment(shipment=serializer.instance, **serializer.validated_data)
 
     def perform_destroy(self, instance):
-        services.delete_shipment(instance)
+        services.delete_shipment(instance, actor=self.request.user)
 
     @extend_schema(request=StatusChangeSerializer, responses=ShipmentSerializer)
     @action(detail=True, methods=["post"], url_path="status")

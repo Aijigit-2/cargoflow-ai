@@ -1,0 +1,135 @@
+# Production stack for one VPS. Usage (see docs/deployment.md):
+#   cp .env.prod.example .env.prod   # then fill in every value
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+# Only Nginx publishes ports. The OCR worker is optional: add `--profile ocr`.
+name: cargoflow-prod
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-backend: &backend
+  build:
+    context: ./backend
+    dockerfile: ../infrastructure/docker/backend.Dockerfile
+    target: prod
+  image: cargoflow-backend:prod
+  env_file: .env.prod
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.prod
+  restart: unless-stopped
+  logging: *logging
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    storage:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgres:16-alpine
+    env_file: .env.prod
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  # Private S3-compatible storage. Browsers reach it only through Nginx on FILES_DOMAIN (signed URLs).
+  # To use an external S3 provider instead, point S3_ENDPOINT_URL / S3_PUBLIC_ENDPOINT_URL there.
+  storage:
+    image: chrislusf/seaweedfs:latest
+    env_file: .env.prod
+    entrypoint: ["/bin/sh", "/s3-entrypoint.sh"]
+    volumes:
+      - ./infrastructure/scripts/seaweedfs-entrypoint.sh:/s3-entrypoint.sh:ro
+      - s3data:/data
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/healthz || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    <<: *backend
+    command: ["/bin/sh", "/app/start-prod.sh"]
+    volumes:
+      - static:/app/staticfiles
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health/', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  celery-worker:
+    <<: *backend
+    command: celery -A config worker -l info -Q celery --concurrency 2
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping -d celery@$$HOSTNAME --timeout 5"]
+      interval: 60s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  ocr-worker:
+    <<: *backend
+    profiles: ["ocr"]
+    build:
+      context: ./backend
+      dockerfile: ../infrastructure/docker/backend.Dockerfile
+      target: ocr
+    image: cargoflow-ocr:prod
+    command: celery -A config worker -l info -Q ocr --concurrency 1 -n ocr@%h
+    volumes:
+      - ocr-models:/home/app/.paddlex
+
+  nginx:
+    build:
+      context: ./frontend
+      dockerfile: ../infrastructure/docker/frontend.Dockerfile
+      target: prod
+    image: cargoflow-nginx:prod
+    env_file: .env.prod
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infrastructure/nginx/templates:/etc/nginx/templates:ro
+      - static:/srv/static:ro
+      - ${CERTS_DIR:-/etc/letsencrypt}:/etc/letsencrypt:ro
+      - ${ACME_WEBROOT:-/var/www/certbot}:/var/www/certbot:ro
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+  redisdata:
+  s3data:
+  static:
+  ocr-models:

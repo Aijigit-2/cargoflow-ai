@@ -7,6 +7,7 @@ from django.db.models import Count, Q, Sum
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
+from apps.audit.services import Action, record
 from apps.organizations.services import next_number
 from apps.shipments.models import Shipment
 from apps.shipments.services import change_status
@@ -226,6 +227,7 @@ def cancel(*, trip: Trip, user, comment: str) -> Trip:
         remove_shipment(trip=trip, shipment=item.shipment, user=user)
     _set_status(trip, T.CANCELLED, user, comment)
     trip.save(update_fields=["status", "updated_at"])
+    record(trip.organization, user, Action.TRIP_CANCELLED, trip, comment=comment.strip())
     return trip
 
 

@@ -82,7 +82,7 @@ class DocumentViewSet(
         return self._detail(document, status.HTTP_201_CREATED)
 
     def perform_destroy(self, instance):
-        services.delete_document(instance)
+        services.delete_document(instance, actor=self.request.user)
 
     @extend_schema(responses=FileLinkSerializer)
     @action(detail=True, methods=["get"])
@@ -142,5 +142,5 @@ class DocumentViewSet(
         document = self.get_object()
         serializer = VisibilitySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        services.set_client_visibility(document, serializer.validated_data["visible_to_client"])
+        services.set_client_visibility(document, serializer.validated_data["visible_to_client"], actor=request.user)
         return self._detail(document)

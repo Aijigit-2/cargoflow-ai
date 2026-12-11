@@ -68,7 +68,7 @@ class ShipmentTrackingLinkView(OrganizationScopedMixin, GenericAPIView):
 
     @extend_schema(responses={204: None})
     def delete(self, request, pk):
-        services.revoke_link(self.get_object())
+        services.revoke_link(self.get_object(), actor=request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -108,7 +108,7 @@ class CustomerPortalMemberView(_CustomerScoped):
     @extend_schema(responses={204: None})
     def delete(self, request, pk, member_id):
         membership = get_object_or_404(services.client_memberships(self.get_object()), pk=member_id)
-        services.revoke_client_access(membership)
+        services.revoke_client_access(membership, actor=request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -118,5 +118,5 @@ class CustomerPortalInvitationView(_CustomerScoped):
     @extend_schema(responses={204: None})
     def delete(self, request, pk, invitation_id):
         invitation = get_object_or_404(services.open_client_invitations(self.get_object()), pk=invitation_id)
-        org_services.revoke_invitation(invitation)
+        org_services.revoke_invitation(invitation, actor=request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)

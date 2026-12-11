@@ -41,6 +41,19 @@ docker compose up -d --build
 - Главная страница — Dashboard с периодом (сегодня / неделя / 30 дней / свои даты); «Аналитика» — для
   владельца и менеджера, с выгрузкой грузов в CSV.
 
+## Демо-данные
+
+```
+docker compose exec backend python manage.py seed_demo        # --reset, чтобы пересоздать
+```
+
+Создаёт вымышленную компанию «CargoFlow Demo» (флаг `is_demo`) с пользователями всех ролей, грузами на всех
+этапах, рейсами и документом на проверке. Сценарий показа — [docs/demo-scenario.md](docs/demo-scenario.md).
+
+## Production
+
+Один VPS, Docker Compose, Nginx с TLS, бэкапы — по шагам в [docs/deployment.md](docs/deployment.md).
+
 ## Тарифы и подписки
 
 Новая компания получает 14 дней пробного периода на тарифе Business. Оплата — переводом; после поступления денег
@@ -113,4 +126,6 @@ docs/             архитектура, план
 - [API](docs/api.md)
 - [База данных](docs/database.md)
 - [Безопасность и роли](docs/security.md)
+- [Развёртывание на VPS, бэкапы, логи](docs/deployment.md)
+- [Демо-сценарий (14 шагов)](docs/demo-scenario.md)
 - [Правила для разработки](CLAUDE.md)

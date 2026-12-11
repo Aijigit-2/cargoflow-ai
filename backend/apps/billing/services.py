@@ -18,6 +18,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
+from apps.audit.services import Action, record
 from apps.core.exceptions import PlanRestriction
 from apps.organizations.models import STAFF_ROLES, Invitation, Membership
 from apps.organizations.services import next_number
@@ -190,6 +191,7 @@ def request_plan_change(*, organization, plan: Plan, user) -> Subscription:
     subscription.requested_plan = plan
     subscription.requested_at = timezone.now()
     subscription.save(update_fields=["requested_plan", "requested_at", "updated_at"])
+    record(organization, user, Action.PLAN_REQUESTED, label=plan.name, plan=plan.code)
     admin_email = settings.BILLING_ADMIN_EMAIL
     if admin_email:
         transaction.on_commit(lambda: _notify_admin(subscription, user, admin_email))
@@ -259,11 +261,23 @@ def activate(
         subscription.requested_plan = None
         subscription.requested_at = None
     subscription.save()
+    record(
+        organization,
+        user,
+        Action.SUBSCRIPTION_ACTIVATED,
+        invoice,
+        label=invoice.number,
+        plan=plan.code,
+        months=months,
+        amount=str(amount),
+        currency=plan.currency,
+        payment_reference=invoice.payment_reference,
+    )
     return invoice
 
 
 @transaction.atomic
-def cancel_invoice(invoice: Invoice) -> Invoice:
+def cancel_invoice(invoice: Invoice, actor=None) -> Invoice:
     """Undo a wrongly recorded payment: the paid period shrinks back by this invoice."""
     invoice = Invoice.objects.select_for_update().get(pk=invoice.pk)
     if invoice.status == InvoiceStatus.CANCELLED:
@@ -282,4 +296,5 @@ def cancel_invoice(invoice: Invoice) -> Invoice:
         subscription.plan_id = latest.plan_id
         subscription.current_period_end = latest.period_end
     subscription.save()
+    record(invoice.organization, actor, Action.INVOICE_CANCELLED, invoice, label=invoice.number)
     return invoice

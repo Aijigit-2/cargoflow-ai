@@ -92,7 +92,7 @@ function Invoices() {
           </tbody>
         </table>
       </div>
-      <Pagination page={page} pageSize={20} count={invoices.data.count} onPageChange={setPage} />
+      <Pagination page={page} pageSize={25} count={invoices.data.count} onPageChange={setPage} />
     </>
   )
 }

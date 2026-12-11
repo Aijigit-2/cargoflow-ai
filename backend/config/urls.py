@@ -19,6 +19,7 @@ api_v1 = [
     path("notifications/", include("apps.notifications.urls")),
     path("analytics/", include("apps.analytics.urls")),
     path("billing/", include("apps.billing.urls")),
+    path("audit/", include("apps.audit.urls")),
 ]
 
 urlpatterns = [

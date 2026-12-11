@@ -5,6 +5,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.audit.services import Action, record
 from apps.billing import services as billing
 from apps.organizations.models import STAFF_ROLES, Role
 from apps.organizations.permissions import OrganizationRolePermission
@@ -67,4 +68,5 @@ class ShipmentsExportView(_PaidAnalyticsView):
         response = HttpResponse(export.shipments_csv(self.organization, period), content_type="text/csv; charset=utf-8")
         name = f"shipments_{period.first_day:%Y%m%d}-{period.last_day:%Y%m%d}.csv"
         response["Content-Disposition"] = f'attachment; filename="{name}"'
+        record(self.organization, request.user, Action.DATA_EXPORTED, label=name)
         return response

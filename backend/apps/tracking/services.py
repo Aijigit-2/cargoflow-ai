@@ -5,6 +5,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
+from apps.audit.services import Action, record
 from apps.organizations import services as org_services
 from apps.organizations.models import Invitation, Membership, Role
 
@@ -29,16 +30,22 @@ def get_or_create_link(*, shipment, user) -> TrackingToken:
         return link
     try:
         with transaction.atomic():
-            return TrackingToken.objects.create(organization=shipment.organization, shipment=shipment, created_by=user)
+            link = TrackingToken.objects.create(organization=shipment.organization, shipment=shipment, created_by=user)
+            record(shipment.organization, user, Action.TRACKING_LINK_CREATED, shipment, label=shipment.internal_number)
+            return link
     except IntegrityError:  # a concurrent request created it first
         return active_link(shipment)
 
 
-def revoke_link(shipment) -> int:
+@transaction.atomic
+def revoke_link(shipment, actor=None) -> int:
     """The old URL stops working immediately; a new link gets a new token."""
-    return TrackingToken.objects.filter(shipment=shipment, is_active=True).update(
+    revoked = TrackingToken.objects.filter(shipment=shipment, is_active=True).update(
         is_active=False, revoked_at=timezone.now()
     )
+    if revoked:
+        record(shipment.organization, actor, Action.TRACKING_LINK_REVOKED, shipment, label=shipment.internal_number)
+    return revoked
 
 
 def find_public_shipment(token: str):
@@ -91,8 +98,10 @@ def open_client_invitations(customer):
     )
 
 
-def revoke_client_access(membership: Membership) -> None:
+@transaction.atomic
+def revoke_client_access(membership: Membership, actor=None) -> None:
     if membership.role != Role.CLIENT:
         raise ValidationError({"detail": "Это не доступ клиента."}, code="not_client")
     membership.is_active = False
     membership.save(update_fields=["is_active", "updated_at"])
+    record(membership.organization, actor, Action.CLIENT_ACCESS_REVOKED, membership, label=membership.user.email)

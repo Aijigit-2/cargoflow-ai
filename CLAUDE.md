@@ -26,7 +26,9 @@ AI = обработка документов (OCR + извлечение пол�
 - PHASE 8 (Subscriptions) — завершена 2026-12-10: Plan/Subscription/Invoice, пробный период 14 дней (Business),
   льготные 7 дней, лимиты и функции тарифа (HTTP 402 + reason), ручная активация (админка / `activate_subscription`),
   экран «Подписка» для владельца, баннер, скрытие недоступных разделов.
-- Следующая: PHASE 9 — качество и production.
+- PHASE 9 (Quality + Production) — завершена 2026-12-10: журнал действий (`apps/audit`), `seed_demo`,
+  тесты N+1, `docker-compose.prod.yml` + Nginx (TLS, `FILES_DOMAIN`), бэкап/восстановление, `docs/deployment.md`,
+  `docs/demo-scenario.md`. Prod-стек проверен локально; на реальный VPS не выкладывался.
 
 ## Стек (зафиксированные версии на 2026-12-10)
 - Backend: Python 3.12 (в Docker), Django 6.1, DRF 3.18, SimpleJWT 5.5, drf-spectacular 0.30,
@@ -52,6 +54,7 @@ docs/
 выдача файлов — `core/storage.presigned_url`. PDF — `core/pdf.py` (шрифты DejaVu для кириллицы).
 Уведомления создаёт только `notifications/services.on_status_event` (вызывается из `change_status`).
 Тариф проверяется только через `billing/services.py` (`require_active`, `require_feature`, `check_*_limit`).
+Журнал действий пишет только `audit/services.record()` внутри транзакции действия.
 Цифры Dashboard/аналитики — только из БД (`analytics/metrics.py`), никаких констант.
 Кабинет клиента и трекинг — `apps/tracking` (`access.get_client_membership` для /portal/, никогда staff-членство).
 Документы: OCR только предлагает поля, груз создаёт `documents/services.confirm_document` (человек).
@@ -95,6 +98,8 @@ docker compose exec backend pytest                     # backend-тесты (в�
 docker compose exec backend ruff check . && docker compose exec backend ruff format --check .
 docker compose exec frontend npm test && docker compose exec frontend npm run typecheck
 curl localhost:8000/api/v1/health/                     # db, redis, storage
+docker compose exec backend python manage.py seed_demo  # демо-компания (--reset пересоздать)
+# prod: docs/deployment.md (docker-compose.prod.yml, .env.prod, backup.sh / restore.sh)
 ```
 Swagger: http://localhost:8000/api/docs/. Frontend ходит в API через Vite-прокси `/api`.
 

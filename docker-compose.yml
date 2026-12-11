@@ -1,4 +1,4 @@
-# Development stack. Production profile is added in PHASE 9 (docker-compose.prod.yml + Nginx).
+# Development stack. Production: docker-compose.prod.yml + Nginx (docs/deployment.md).
 name: cargoflow
 
 x-backend: &backend
