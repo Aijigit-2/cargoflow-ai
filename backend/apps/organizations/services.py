@@ -31,6 +31,9 @@ def _unique_slug(name: str) -> str:
 def create_organization_with_owner(*, owner, name: str, country: str) -> Organization:
     organization = Organization.objects.create(name=name.strip(), slug=_unique_slug(name), country=country)
     Membership.objects.create(user=owner, organization=organization, role=Role.OWNER)
+    from apps.billing.services import start_trial  # billing depends on organizations, not the other way
+
+    start_trial(organization)
     return organization
 
 
@@ -78,6 +81,12 @@ def create_invitation(*, organization, invited_by, email: str, role: str, custom
         raise ValidationError({"role": "Эту роль нельзя назначить через приглашение."}, code="invalid_role")
     else:
         customer = None
+    from apps.billing import services as billing
+
+    if role == Role.CLIENT:
+        billing.require_feature(organization, "has_client_portal")
+    else:
+        billing.check_staff_limit(organization)
     active = Membership.objects.filter(organization=organization, user__email=email, is_active=True).first()
     # A client may later be promoted to staff; a staff member is never turned into a client.
     if active is not None and (role == Role.CLIENT or active.role != Role.CLIENT):

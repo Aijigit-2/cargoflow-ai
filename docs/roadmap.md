@@ -19,7 +19,7 @@
 | 5. Documents + OCR ✅ (замер CER/WER — после сбора реальных образцов) | 7–8 | Загрузка с валидацией, приватное хранение, OCR-воркер, правила классификации, извлечение полей с confidence, экран проверки, подтверждение → груз; замер CER/WER на реальных образцах |
 | 6. Client portal ✅ | 9 | Кабинет клиента + публичная страница по токену, rate limit, отключение владельцем |
 | 7. Notifications + Analytics ✅ | 10 | Celery-уведомления (in-app, email) с dedup; KPI и графики из БД |
-| 8. Subscriptions | 10 | Plan/Subscription/trial/лимиты, ручная активация |
+| 8. Subscriptions ✅ | 10 | Plan/Subscription/trial/лимиты, ручная активация |
 | 9. Quality + Production | 11 | Security review, оптимизация запросов, prod-compose + Nginx, бэкапы, деплой на VPS |
 | Пилот + диплом | 12 | Демо-сценарий, seed_demo, пояснительная записка |
 

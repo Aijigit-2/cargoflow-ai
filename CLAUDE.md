@@ -23,7 +23,10 @@ AI = обработка документов (OCR + извлечение пол�
   (лимит 30/мин, отзыв, выключение владельцем), «Видно клиенту» у документов.
 - PHASE 7 (Notifications + Analytics) — завершена 2026-12-10: уведомления в приложении + email (Celery, dedup,
   retry, статусы доставки), Dashboard и аналитика из БД с периодами, экспорт CSV, Recharts.
-- Следующая: PHASE 8 — тарифы и подписки (ручная активация).
+- PHASE 8 (Subscriptions) — завершена 2026-12-10: Plan/Subscription/Invoice, пробный период 14 дней (Business),
+  льготные 7 дней, лимиты и функции тарифа (HTTP 402 + reason), ручная активация (админка / `activate_subscription`),
+  экран «Подписка» для владельца, баннер, скрытие недоступных разделов.
+- Следующая: PHASE 9 — качество и production.
 
 ## Стек (зафиксированные версии на 2026-12-10)
 - Backend: Python 3.12 (в Docker), Django 6.1, DRF 3.18, SimpleJWT 5.5, drf-spectacular 0.30,
@@ -48,6 +51,7 @@ docs/
 → в ответе `error.reason`. Загрузки изображений — только через `core/uploads.validate_image`,
 выдача файлов — `core/storage.presigned_url`. PDF — `core/pdf.py` (шрифты DejaVu для кириллицы).
 Уведомления создаёт только `notifications/services.on_status_event` (вызывается из `change_status`).
+Тариф проверяется только через `billing/services.py` (`require_active`, `require_feature`, `check_*_limit`).
 Цифры Dashboard/аналитики — только из БД (`analytics/metrics.py`), никаких констант.
 Кабинет клиента и трекинг — `apps/tracking` (`access.get_client_membership` для /portal/, никогда staff-членство).
 Документы: OCR только предлагает поля, груз создаёт `documents/services.confirm_document` (человек).

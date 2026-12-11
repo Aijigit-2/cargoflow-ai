@@ -32,5 +32,8 @@ class IsPortalClient(BasePermission):
     message = "Нет доступа к кабинету клиента."
 
     def has_permission(self, request, view) -> bool:
-        get_client_membership(request)
+        membership = get_client_membership(request)
+        from apps.billing.services import require_feature
+
+        require_feature(membership.organization, "has_client_portal")
         return True

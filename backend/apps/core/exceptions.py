@@ -47,6 +47,14 @@ GENERIC_CODES = frozenset(
 )
 
 
+class PlanRestriction(exceptions.APIException):
+    """The company's subscription does not allow this (expired, limit reached, feature not in plan). HTTP 402."""
+
+    status_code = status.HTTP_402_PAYMENT_REQUIRED
+    default_detail = "Действие недоступно на текущем тарифе."
+    default_code = "plan_restriction"
+
+
 def _leaf_codes(codes) -> set[str]:
     if isinstance(codes, dict):
         return set().union(*(_leaf_codes(v) for v in codes.values())) if codes else set()
@@ -92,4 +100,5 @@ def api_exception_handler(exc, context):
     detail = getattr(exc, "detail", "")
     code = getattr(detail, "code", None) or getattr(exc, "default_code", "error")
     headers = {k: v for k, v in response.headers.items() if k in ("Retry-After", "WWW-Authenticate")}
-    return error_response(str(code), str(detail), response.status_code, headers=headers)
+    reason = str(code) if isinstance(exc, PlanRestriction) else None
+    return error_response(str(code), str(detail), response.status_code, headers=headers, reason=reason)

@@ -18,6 +18,7 @@ api_v1 = [
     path("tracking/", include(tracking_urls.public_urlpatterns)),
     path("notifications/", include("apps.notifications.urls")),
     path("analytics/", include("apps.analytics.urls")),
+    path("billing/", include("apps.billing.urls")),
 ]
 
 urlpatterns = [

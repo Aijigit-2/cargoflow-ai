@@ -230,7 +230,41 @@ erDiagram
         jsonb metadata
         timestamptz created_at
     }
+    PLAN {
+        bigint id PK
+        varchar code UK
+        decimal price_month
+        varchar currency
+        int max_staff
+        int max_shipments_month
+        bool has_ocr
+        bool has_analytics
+        bool has_client_portal
+    }
+    SUBSCRIPTION {
+        bigint organization_id FK,UK
+        bigint plan_id FK
+        varchar status "TRIAL/ACTIVE/CANCELLED"
+        timestamptz trial_ends_at
+        timestamptz current_period_end
+        bigint requested_plan_id FK
+    }
+    INVOICE {
+        bigint organization_id FK
+        varchar number UK
+        bigint plan_id FK
+        timestamptz period_start
+        timestamptz period_end
+        decimal amount
+        varchar currency
+        varchar status "PAID/CANCELLED"
+        varchar payment_reference
+    }
 ```
+
+Подписка хранит только записанное состояние; «льготный период» и «истекла» вычисляются (`billing.services.state`).
+Тарифы Starter/Business/Pro (2 990 / 5 990 / 9 990 KGS) создаются миграцией `billing/0002_seed_plans` — это
+гипотезы из ТЗ, меняются в админке.
 
 ## Ограничения целостности
 

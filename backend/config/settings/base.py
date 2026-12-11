@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "apps.tracking",
     "apps.notifications",
     "apps.analytics",
+    "apps.billing",
 ]
 
 MIDDLEWARE = [
@@ -211,6 +212,7 @@ MAILERS = {
 # Email copies of notifications (in-app ones are always created).
 NOTIFY_BY_EMAIL = env.bool("NOTIFY_BY_EMAIL", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="CargoFlow AI <no-reply@cargoflow.local>")
+BILLING_ADMIN_EMAIL = env("BILLING_ADMIN_EMAIL", default="")  # receives plan-change requests
 
 # --- Cache (throttling state must be shared between workers) ---
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_URL}}

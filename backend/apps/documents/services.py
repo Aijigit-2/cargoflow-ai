@@ -11,6 +11,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
+from apps.billing import services as billing
 from apps.shipments.services import create_shipment
 from ml import pipeline
 from ml.classify import classify
@@ -36,6 +37,7 @@ def _enqueue(document: Document) -> None:
 def upload_document(*, organization, user, upload, shipment=None) -> Document:
     if shipment is not None and shipment.organization_id != organization.id:
         raise ValidationError({"shipment": "Груз не найден."})
+    billing.require_feature(organization, "has_ocr")
     info = validate_document(upload)
     document = Document(
         organization=organization,
@@ -170,6 +172,7 @@ def _save_results(document: Document, output: pipeline.PipelineOutput, duration_
 
 @transaction.atomic
 def reprocess(document: Document) -> Document:
+    billing.require_feature(document.organization, "has_ocr")
     document = Document.objects.select_for_update().get(pk=document.pk)
     stale = document.status == S.PROCESSING and (timezone.now() - document.updated_at).total_seconds() > STALE_SECONDS
     if document.status not in (S.FAILED, S.NEEDS_REVIEW) and not stale:

@@ -5,6 +5,7 @@ from django.db.models import Max, Sum
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
+from apps.billing import services as billing
 from apps.notifications import services as notifications
 from apps.organizations.services import next_number
 
@@ -24,6 +25,7 @@ def create_shipment(*, organization, user, **data) -> Shipment:
     customer = data.get("customer")
     if customer is not None and customer.organization_id != organization.id:
         raise ValidationError({"customer": "Клиент не найден."})
+    billing.check_shipment_limit(organization)
     shipment = Shipment(organization=organization, created_by=user, **data)
     shipment.internal_number = _format_internal_number(next_number(organization, "shipment"))
     shipment.volume_m3 = volume_m3(shipment.length_cm, shipment.width_cm, shipment.height_cm)

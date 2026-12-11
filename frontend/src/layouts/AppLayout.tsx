@@ -1,19 +1,23 @@
-import { Activity, BarChart3, Contact, FileScan, LayoutDashboard, LogOut, Package, Route, Truck, Users, Warehouse } from 'lucide-react'
+import { Activity, BarChart3, Contact, CreditCard, FileScan, LayoutDashboard, LogOut, Package, Route, Truck, Users, Warehouse } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 
 import { useAuth } from '@/features/auth/AuthContext'
+import { useSubscription } from '@/features/billing/api'
+import { SubscriptionBanner } from '@/features/billing/SubscriptionBanner'
 import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { type Role, roleLabels } from '@/types/auth'
+import type { PlanFeature } from '@/types/billing'
 
-const navItems: { to: string; label: string; icon: typeof Activity; roles?: Role[] }[] = [
+const navItems: { to: string; label: string; icon: typeof Activity; roles?: Role[]; feature?: PlanFeature }[] = [
   { to: '/', label: 'Обзор', icon: LayoutDashboard },
   { to: '/shipments', label: 'Грузы', icon: Package },
   { to: '/warehouse', label: 'Склад', icon: Warehouse },
   { to: '/trips', label: 'Рейсы', icon: Route },
-  { to: '/documents', label: 'Документы', icon: FileScan, roles: ['OWNER', 'MANAGER', 'DISPATCHER'] },
+  { to: '/documents', label: 'Документы', icon: FileScan, roles: ['OWNER', 'MANAGER', 'DISPATCHER'], feature: 'has_ocr' },
   { to: '/customers', label: 'Клиенты', icon: Contact },
-  { to: '/analytics', label: 'Аналитика', icon: BarChart3, roles: ['OWNER', 'MANAGER'] },
+  { to: '/analytics', label: 'Аналитика', icon: BarChart3, roles: ['OWNER', 'MANAGER'], feature: 'has_analytics' },
   { to: '/team', label: 'Команда', icon: Users, roles: ['OWNER', 'MANAGER'] },
+  { to: '/subscription', label: 'Подписка', icon: CreditCard, roles: ['OWNER'] },
   { to: '/system', label: 'Статус системы', icon: Activity },
 ]
 
@@ -21,7 +25,13 @@ export function AppLayout() {
   const { user, membership, logout, switchOrganization } = useAuth()
   const navigate = useNavigate()
   const staffMemberships = user?.memberships.filter((m) => m.role !== 'CLIENT') ?? []
-  const visibleItems = navItems.filter((item) => !item.roles || (membership && item.roles.includes(membership.role)))
+  const { data: subscription } = useSubscription()
+  // A feature outside the plan is hidden from the menu (the API refuses it anyway); shown while the plan loads.
+  const visibleItems = navItems.filter(
+    (item) =>
+      (!item.roles || (membership && item.roles.includes(membership.role))) &&
+      (!item.feature || !subscription || subscription.plan[item.feature]),
+  )
 
   const onLogout = async () => {
     await logout()
@@ -84,6 +94,7 @@ export function AppLayout() {
         </div>
       </aside>
       <main className="flex-1 p-6 md:p-8">
+        <SubscriptionBanner />
         <Outlet />
       </main>
     </div>
