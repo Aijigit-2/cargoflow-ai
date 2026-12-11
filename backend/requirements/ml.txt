@@ -1,0 +1,2 @@
+# Only for the OCR worker image (PHASE 5). Not installed in the API image.
+-r base.txt

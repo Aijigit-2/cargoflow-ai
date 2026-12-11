@@ -1,0 +1,74 @@
+# CargoFlow AI
+
+B2B SaaS для небольших транспортно-экспедиторских компаний Центральной Азии:
+грузы, склад, рейсы, документы и распознавание документов (OCR) с проверкой человеком.
+
+> Статус: **PHASE 1 — Foundation**. Бизнес-модули появляются по плану в [docs/roadmap.md](docs/roadmap.md).
+
+## Быстрый старт (Docker)
+
+Нужны Docker и Docker Compose v2.
+
+```bash
+cp .env.example .env          # поменяйте секреты
+docker compose up -d --build
+```
+
+| Сервис | Адрес |
+|---|---|
+| Frontend (Vite) | http://localhost:5173 |
+| API | http://localhost:8000/api/v1/ |
+| Health | http://localhost:8000/api/v1/health/ |
+| OpenAPI / Swagger | http://localhost:8000/api/docs/ |
+| Django admin | http://localhost:8000/admin/ |
+| S3 (SeaweedFS) | http://localhost:8333 |
+
+Миграции и создание S3-бакета выполняются автоматически при старте backend.
+
+## Частые команды
+
+```bash
+docker compose exec backend python manage.py createsuperuser   # администратор
+docker compose exec backend python manage.py migrate            # миграции вручную
+docker compose exec backend pytest                              # backend-тесты
+docker compose exec backend ruff check . && docker compose exec backend ruff format --check .
+docker compose exec frontend npm test                           # frontend-тесты
+docker compose exec frontend npm run typecheck
+docker compose logs -f backend                                  # логи
+docker compose down                                             # остановить (данные сохраняются)
+```
+
+`docker compose down -v` удаляет тома с базой и файлами — только если данные не нужны.
+
+## Без Docker (для разработки)
+
+```bash
+# backend: нужен Python 3.12+, PostgreSQL и Redis
+cd backend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements/dev.txt
+export DJANGO_SECRET_KEY=dev DATABASE_URL=postgres://USER:PASS@localhost:5432/cargoflow REDIS_URL=redis://localhost:6379/0
+python manage.py migrate && python manage.py runserver
+
+# frontend: Node 22+
+cd frontend && npm install && npm run dev
+```
+
+## Структура
+
+```
+backend/          Django 6.1 + DRF (modular monolith)
+  config/         настройки (base/dev/test/prod), urls, celery
+  apps/core/      health, единый формат ошибок, пагинация, request-id, логирование
+  apps/accounts/  пользователь (вход по email)
+  tests/
+frontend/         React 19 + TypeScript + Vite + Tailwind 4
+infrastructure/   Dockerfile-ы, скрипты
+docs/             архитектура, план
+```
+
+## Документация
+
+- [Архитектура и решения](docs/architecture.md)
+- [План разработки](docs/roadmap.md)
+- [Правила для разработки](CLAUDE.md)

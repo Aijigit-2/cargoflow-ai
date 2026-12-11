@@ -12,7 +12,7 @@
         │
    Django + DRF (modular monolith) ──── PostgreSQL 16
         │              │
-        │              └── S3/MinIO (приватные бакеты: документы, фото)
+        │              └── S3 (SeaweedFS в dev; приватный бакет: документы, фото)
         │
       Redis ── Celery worker "default" (уведомления, PDF)
            └── Celery worker "ocr"     (PaddleOCR, отдельный Docker-образ)
@@ -39,6 +39,8 @@
 | 11 | Клиент (CLIENT) — `Membership` с ролью CLIENT и FK на `Customer`; отдельный набор эндпоинтов `/api/v1/portal/` | Клиент физически не может попасть во внутренние API |
 | 12 | Платёжного шлюза нет; подписка активируется вручную (Django admin) | Требование промпта |
 | 13 | Python 3.12 в Docker (не 3.13) | Максимальная совместимость Paddle/OpenCV; Django 6.1 требует ≥3.12 |
+| 14 | SeaweedFS вместо MinIO для dev S3 (PHASE 1) | Образ `minio/minio` больше недоступен в Docker Hub; SeaweedFS — Apache 2.0, S3 API. Код зависит только от S3 API, в prod можно любой S3 |
+| 15 | Custom User создан в PHASE 1 | `AUTH_USER_MODEL` нельзя безопасно менять после первой миграции |
 
 ## 3. Модель данных (черновик, детали — в docs/database.md в PHASE 2–3)
 
