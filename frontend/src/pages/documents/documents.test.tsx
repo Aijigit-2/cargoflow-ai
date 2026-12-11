@@ -18,6 +18,7 @@ const doc: CargoDocument = {
   doc_type_label: 'Инвойс / счёт',
   doc_type_confidence: 0.69,
   status: 'NEEDS_REVIEW',
+  visible_to_client: false,
   status_label: 'Ждёт проверки',
   error: '',
   shipment: null,

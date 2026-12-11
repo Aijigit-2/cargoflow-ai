@@ -40,6 +40,7 @@ export interface DocumentListItem {
   doc_type_label: string
   doc_type_confidence: number | null
   status: DocumentStatus
+  visible_to_client: boolean
   status_label: string
   error: string
   shipment: { id: number; internal_number: string; tracking_number: string } | null

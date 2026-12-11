@@ -62,7 +62,8 @@ class InvitationViewSet(
 ):
     """Invite employees by email. OWNER only."""
 
-    queryset = Invitation.objects.select_related("invited_by", "organization")
+    # Client-portal invitations are managed from the customer card (apps.tracking).
+    queryset = Invitation.objects.select_related("invited_by", "organization").exclude(role=Role.CLIENT)
     serializer_class = InvitationSerializer
     required_roles = {Role.OWNER}
 

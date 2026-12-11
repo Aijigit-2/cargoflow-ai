@@ -2,15 +2,20 @@ from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
+from apps.tracking import urls as tracking_urls
+
 api_v1 = [
     path("", include("apps.core.urls")),
     path("auth/", include("apps.accounts.urls")),
     path("organizations/", include("apps.organizations.urls")),
+    *tracking_urls.staff_urlpatterns,
     path("customers/", include("apps.customers.urls")),
     path("shipments/", include("apps.shipments.urls")),
     path("warehouse/", include("apps.warehouse.urls")),
     path("trips/", include("apps.trips.urls")),
     path("documents/", include("apps.documents.urls")),
+    path("portal/", include(tracking_urls.portal_urlpatterns)),
+    path("tracking/", include(tracking_urls.public_urlpatterns)),
 ]
 
 urlpatterns = [

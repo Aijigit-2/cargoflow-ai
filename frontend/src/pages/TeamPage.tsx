@@ -3,6 +3,7 @@ import { useAuth } from '@/features/auth/AuthContext'
 import { InvitationList } from '@/features/team/InvitationList'
 import { InviteForm } from '@/features/team/InviteForm'
 import { MemberTable } from '@/features/team/MemberTable'
+import { PublicTrackingSetting } from '@/features/team/PublicTrackingSetting'
 
 export function TeamPage() {
   const { membership } = useAuth()
@@ -27,6 +28,9 @@ export function TeamPage() {
           <InvitationList />
         </Card>
       )}
+      <Card title="Отслеживание для клиентов">
+        <PublicTrackingSetting canEdit={isOwner} />
+      </Card>
     </div>
   )
 }

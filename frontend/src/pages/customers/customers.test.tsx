@@ -12,6 +12,7 @@ test('manager creates a customer from the list page', async () => {
     if (url === '/customers/') return page([])
     if (url === '/customers/8/') return { data: { ...customer, id: 8, shipments_count: 0 } }
     if (url === '/shipments/') return page([])
+    if (url === '/customers/8/portal-access/') return { data: { members: [], invitations: [] } }
     throw new Error(url)
   })
   const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { ...customer, id: 8 } })

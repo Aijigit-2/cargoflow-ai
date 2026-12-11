@@ -53,6 +53,7 @@ class Document(OrganizationScopedModel):
     shipment = models.ForeignKey(
         "shipments.Shipment", on_delete=models.SET_NULL, null=True, blank=True, related_name="documents"
     )
+    visible_to_client = models.BooleanField(default=False, help_text="Клиент груза видит файл в своём кабинете")
     confirmed_data = models.JSONField(default=dict, blank=True, help_text="Значения, подтверждённые человеком")
     review_comment = models.CharField(max_length=500, blank=True)
     uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")

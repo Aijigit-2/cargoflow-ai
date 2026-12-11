@@ -231,6 +231,15 @@ def reject_document(*, document, user, comment) -> Document:
     return document
 
 
+def set_client_visibility(document: Document, visible: bool) -> Document:
+    """Share the original file with the shipment's client (portal). Off by default: documents carry prices."""
+    if visible and document.shipment_id is None:
+        raise ValidationError({"detail": "Сначала привяжите документ к грузу."}, code="document_without_shipment")
+    document.visible_to_client = visible
+    document.save(update_fields=["visible_to_client", "updated_at"])
+    return document
+
+
 def delete_document(document: Document) -> None:
     if document.status in (S.CONFIRMED, S.PROCESSING):
         raise ValidationError({"detail": "Подтверждённый или обрабатываемый документ удалить нельзя."},

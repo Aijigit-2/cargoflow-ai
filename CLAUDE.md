@@ -18,7 +18,10 @@ AI = обработка документов (OCR + извлечение пол�
   текстовый слой PDF без OCR, правила классификации/извлечения (`backend/ml`), экран проверки, confirm → груз.
   Настоящий PaddleOCR в облачном контейнере Claude не проверен: закрыты deb.debian.org и хосты моделей
   (создано окружение `cargoflow-ai` с этими хостами — для следующих сессий).
-- Следующая: PHASE 6 — кабинет клиента и публичный трекинг.
+- PHASE 6 (Client portal) — завершена 2026-12-10: приглашение клиента из карточки (Membership CLIENT + customer),
+  `/api/v1/portal/` (свои грузы, история, открытые документы), публичная ссылка по токену `/t/<token>`
+  (лимит 30/мин, отзыв, выключение владельцем), «Видно клиенту» у документов.
+- Следующая: PHASE 7 — уведомления и аналитика (Dashboard).
 
 ## Стек (зафиксированные версии на 2026-12-10)
 - Backend: Python 3.12 (в Docker), Django 6.1, DRF 3.18, SimpleJWT 5.5, drf-spectacular 0.30,
@@ -42,6 +45,7 @@ docs/
 (статусы рейса — `change_status(via_trip=True)`). Ошибка бизнес-правила = `ValidationError(..., code="...")`
 → в ответе `error.reason`. Загрузки изображений — только через `core/uploads.validate_image`,
 выдача файлов — `core/storage.presigned_url`. PDF — `core/pdf.py` (шрифты DejaVu для кириллицы).
+Кабинет клиента и трекинг — `apps/tracking` (`access.get_client_membership` для /portal/, никогда staff-членство).
 Документы: OCR только предлагает поля, груз создаёт `documents/services.confirm_document` (человек).
 `backend/ml` — без Django; качество OCR — `manage.py evaluate_ocr <папка>` на реальных образцах.
 Frontend: страницы грузятся лениво по разделам (`app/routes.tsx`), vendor-чанки в `vite.config.ts`.

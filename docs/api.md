@@ -110,9 +110,53 @@
 | POST | `/<id>/confirm/` `{doc_type, action: "create", shipment: {…как POST /shipments/}}` или `{doc_type, action: "attach", shipment_id}` | только из `NEEDS_REVIEW`; создаёт груз из **проверенных человеком** значений или привязывает к существующему |
 | POST | `/<id>/reject/` `{comment}` | отклонить с причиной |
 | DELETE | `/<id>/` | кроме `CONFIRMED` и `PROCESSING` |
+| POST | `/<id>/visibility/` `{visible_to_client}` (OWNER, MANAGER) | открыть/закрыть оригинал клиенту груза в кабинете; только для документа, привязанного к грузу |
 
 Статусы: `QUEUED → PROCESSING → NEEDS_REVIEW → CONFIRMED | REJECTED`, ошибка → `FAILED`.
 Распознавание само по себе никогда не создаёт и не меняет груз.
+
+## Tracking links (сотрудники)
+
+| Метод | Путь | Роли | Что делает |
+|---|---|---|---|
+| GET | `/shipments/<id>/tracking-link/` → `{enabled, url, created_at}` | все сотрудники | текущая публичная ссылка груза (или `url: null`) |
+| POST | `/shipments/<id>/tracking-link/` | OWNER, MANAGER, DISPATCHER | создать (или вернуть существующую) ссылку; `public_tracking_disabled`, если владелец выключил трекинг |
+| DELETE | `/shipments/<id>/tracking-link/` | OWNER, MANAGER, DISPATCHER | отозвать: старая ссылка сразу перестаёт работать |
+
+Включение/выключение для всей компании — `PATCH /organizations/current/ {public_tracking_enabled}` (только OWNER).
+
+## Client portal access (сотрудники) — `/customers/<id>/portal-access/`
+
+Роли: OWNER, MANAGER.
+
+| Метод | Путь | Что делает |
+|---|---|---|
+| GET | `/` → `{members[], invitations[]}` | кто из клиента может входить в кабинет, открытые приглашения (с `invite_url`) |
+| POST | `/` `{email}` | пригласить контакт клиента (письмо + ссылка). Сотрудника этой компании пригласить клиентом нельзя (`already_member`); неактивному клиенту — `customer_inactive` |
+| DELETE | `members/<membership_id>/` | закрыть доступ |
+| DELETE | `invitations/<invitation_id>/` | отменить приглашение |
+
+Приглашение принимается тем же `POST /auth/invitations/<token>/`, что и для сотрудников.
+
+## Client portal — `/portal/`
+
+Только пользователь с ролью CLIENT (у сотрудника — 403 `no_client_access`). Видны **только грузы клиента,
+к которому привязан доступ**; чужой трек-номер → 404.
+
+| Метод | Путь | Что делает |
+|---|---|---|
+| GET | `/me/` | компания, имя клиента, включён ли публичный трекинг |
+| GET | `/shipments/` — `search` (трек-номер, описание, город, получатель), `status`, `ordering` | список |
+| GET | `/shipments/<tracking_number>/` | груз: маршрут, получатель, вес/объём, стоимость, история статусов (без комментариев и имён сотрудников), открытые документы |
+| GET, POST | `/shipments/<tracking_number>/tracking-link/` | получить / создать ссылку, чтобы поделиться статусом |
+| GET | `/shipments/<tracking_number>/documents/<id>/file/` | подписанная ссылка на документ, который компания открыла клиенту |
+
+## Public tracking — `/tracking/<token>/`
+
+Без авторизации, лимит `tracking` 30 запросов/мин с IP (429). Неизвестный, отозванный токен и выключенный
+трекинг дают одинаковый 404. Ответ: трек-номер, компания, статус, маршрут (города/страны), мест, плановая дата,
+история статусов (статус + время). Никаких имён, телефонов, цен, весов, примечаний и документов.
+Заголовки `Cache-Control: no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`.
 
 ## System
 

@@ -36,6 +36,12 @@ class MembershipFactory(factory.django.DjangoModelFactory):
     user = factory.SubFactory(UserFactory)
     organization = factory.SubFactory(OrganizationFactory)
     role = Role.MANAGER
+    # A CLIENT is always bound to a customer of the same organization (DB constraint).
+    customer = factory.Maybe(
+        factory.LazyAttribute(lambda m: m.role == Role.CLIENT),
+        yes_declaration=factory.LazyAttribute(lambda m: CustomerFactory(organization=m.organization)),
+        no_declaration=None,
+    )
 
 
 class CustomerFactory(factory.django.DjangoModelFactory):

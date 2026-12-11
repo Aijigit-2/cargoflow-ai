@@ -22,6 +22,7 @@ function mockGet(overrides: Record<string, unknown> = {}) {
     if (url === '/warehouse/shipments/42/events/' || url === '/warehouse/shipments/42/photos/') return { data: [] }
     if (url === '/warehouse/locations/') return page([])
     if (url === '/documents/') return page([])
+    if (url === '/shipments/42/tracking-link/') return { data: { enabled: true, url: null, created_at: null } }
     if (url === '/customers/') return page([customer])
     if (url === '/customers/7/') return { data: customer }
     throw new Error(`unexpected GET ${url}`)

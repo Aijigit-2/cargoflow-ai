@@ -38,6 +38,7 @@ class DocumentListSerializer(serializers.ModelSerializer):
             "doc_type_label",
             "doc_type_confidence",
             "status",
+            "visible_to_client",
             "status_label",
             "error",
             "shipment",
@@ -127,6 +128,10 @@ class ConfirmSerializer(serializers.Serializer):
     shipment_id = serializers.IntegerField(required=False, allow_null=True)
     shipment = serializers.DictField(required=False, help_text="Поля груза, как в POST /shipments/")
     comment = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+
+
+class VisibilitySerializer(serializers.Serializer):
+    visible_to_client = serializers.BooleanField()
 
 
 class RejectSerializer(serializers.Serializer):

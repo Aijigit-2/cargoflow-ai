@@ -81,7 +81,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(() => {
     const membership =
       user?.memberships.find((m) => m.organization_slug === organizationSlug && m.role !== 'CLIENT') ?? null
-    return { status, user, membership, startSession, logout, switchOrganization }
+    const clientMembership = user?.memberships.find((m) => m.role === 'CLIENT') ?? null
+    return { status, user, membership, clientMembership, startSession, logout, switchOrganization }
   }, [status, user, organizationSlug, startSession, logout, switchOrganization])
 
   return <AuthContext value={value}>{children}</AuthContext>
