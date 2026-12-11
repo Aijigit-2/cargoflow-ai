@@ -12,7 +12,9 @@ AI = обработка документов (OCR + извлечение пол�
 - PHASE 1 (Foundation) — завершена 2026-12-10: каркас backend/frontend, docker-compose, health, CI.
 - PHASE 2 (Auth + multi-tenancy) — завершена 2026-12-10: JWT (refresh в httpOnly cookie), Organization/Membership/Invitation, RBAC.
 - PHASE 3 (Core operations) — завершена 2026-12-10: клиенты, грузы, места, статусы с историей, поиск/фильтры.
-- Следующая: PHASE 4 — склад и рейсы (переходы TRIP_ONLY в `shipments/statuses.py` ждут сервис рейсов).
+- PHASE 4 (Warehouse + Trips) — завершена 2026-12-10: ячейки, приём/перемещение/замер/повреждение/фото,
+  рейсы (состав, отправка, прибытие), PDF-манифест и этикетки (ReportLab + DejaVu), сканер кодов.
+- Следующая: PHASE 5 — документы и OCR.
 
 ## Стек (зафиксированные версии на 2026-12-10)
 - Backend: Python 3.12 (в Docker), Django 6.1, DRF 3.18, SimpleJWT 5.5, drf-spectacular 0.30,
@@ -32,6 +34,12 @@ frontend/  src/{app,components,features,layouts,pages,hooks,services,types,utils
 infrastructure/ docker/, nginx/, scripts/
 docs/
 ```
+Склад меняет груз только через `warehouse/services.py`, рейсы — через `trips/services.py`
+(статусы рейса — `change_status(via_trip=True)`). Ошибка бизнес-правила = `ValidationError(..., code="...")`
+→ в ответе `error.reason`. Загрузки изображений — только через `core/uploads.validate_image`,
+выдача файлов — `core/storage.presigned_url`. PDF — `core/pdf.py` (шрифты DejaVu для кириллицы).
+Frontend: страницы грузятся лениво по разделам (`app/routes.tsx`), vendor-чанки в `vite.config.ts`.
+
 Django-приложения: accounts, organizations, customers, shipments (вкл. packages, статусы),
 warehouse, trips, documents, tracking, notifications, analytics, billing, audit.
 Отдельное приложение создаётся только когда у него есть свои модели/эндпоинты.

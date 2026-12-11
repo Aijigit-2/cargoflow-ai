@@ -34,6 +34,8 @@ INSTALLED_APPS = [
     "apps.organizations",
     "apps.customers",
     "apps.shipments",
+    "apps.warehouse",
+    "apps.trips",
 ]
 
 MIDDLEWARE = [
@@ -116,6 +118,9 @@ STORAGES = {
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
 MAX_UPLOAD_SIZE_MB = env.int("MAX_UPLOAD_SIZE_MB", default=15)
+MAX_PHOTO_SIZE_MB = env.int("MAX_PHOTO_SIZE_MB", default=10)
+# Host the browser uses to reach S3 (presigned URLs are signed for this host). Defaults to S3_ENDPOINT_URL.
+S3_PUBLIC_ENDPOINT_URL = env("S3_PUBLIC_ENDPOINT_URL", default=None)
 DATA_UPLOAD_MAX_MEMORY_SIZE = MAX_UPLOAD_SIZE_MB * 1024 * 1024
 
 # --- DRF ---
@@ -157,6 +162,9 @@ SPECTACULAR_SETTINGS = {
         "CountryEnum": "apps.organizations.models.Country",
         "RouteCountryEnum": "apps.organizations.models.RouteCountry",
         "ShipmentStatusEnum": "apps.shipments.statuses.ShipmentStatus",
+        "TripStatusEnum": "apps.trips.statuses.TripStatus",
+        "TripActionEnum": "apps.trips.serializers.ACTION_CHOICES",
+        "WarehouseEventTypeEnum": "apps.warehouse.models.WarehouseEventType",
     },
 }
 

@@ -11,3 +11,5 @@ celery>=5.7,<5.8
 django-storages[s3]>=1.14
 python-json-logger>=3.3
 gunicorn>=23.0
+reportlab>=5.1,<5.2
+Pillow>=11.0

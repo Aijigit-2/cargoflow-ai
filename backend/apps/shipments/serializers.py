@@ -23,6 +23,13 @@ class CustomerBriefField(serializers.PrimaryKeyRelatedField):
         return Customer.objects.filter(organization=get_membership(request).organization)
 
 
+class CurrentTripSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    number = serializers.CharField()
+    status = serializers.CharField()
+    status_label = serializers.CharField(source="get_status_display")
+
+
 class ShipmentListSerializer(serializers.ModelSerializer):
     customer_name = serializers.CharField(source="customer.__str__", read_only=True)
     status_label = serializers.CharField(source="get_status_display", read_only=True)
@@ -63,6 +70,8 @@ class ShipmentSerializer(ShipmentListSerializer):
     allowed_transitions = serializers.SerializerMethodField()
     created_by_email = serializers.EmailField(source="created_by.email", read_only=True, default=None)
     has_packages = serializers.SerializerMethodField()
+    location_code = serializers.CharField(source="current_location.code", read_only=True, default=None)
+    current_trip = serializers.SerializerMethodField()
 
     class Meta(ShipmentListSerializer.Meta):
         fields = [
@@ -83,6 +92,10 @@ class ShipmentSerializer(ShipmentListSerializer):
             "created_by_email",
             "allowed_transitions",
             "has_packages",
+            "location_code",
+            "received_at",
+            "damage_reported",
+            "current_trip",
             "updated_at",
         ]
         read_only_fields = [
@@ -92,6 +105,8 @@ class ShipmentSerializer(ShipmentListSerializer):
             "volume_m3",
             "status",
             "status_changed_at",
+            "received_at",
+            "damage_reported",
             "created_at",
             "updated_at",
         ]
@@ -107,6 +122,11 @@ class ShipmentSerializer(ShipmentListSerializer):
     @extend_schema_field(serializers.ListField(child=serializers.ChoiceField(choices=ShipmentStatus.choices)))
     def get_allowed_transitions(self, shipment) -> list[str]:
         return services.manual_targets(shipment, get_membership(self.context["request"]).role)
+
+    @extend_schema_field(CurrentTripSerializer(allow_null=True))
+    def get_current_trip(self, shipment):
+        item = shipment.trip_items.filter(is_active=True).select_related("trip").first()
+        return CurrentTripSerializer(item.trip).data if item else None
 
     def get_has_packages(self, shipment) -> bool:
         return shipment.packages.exists()

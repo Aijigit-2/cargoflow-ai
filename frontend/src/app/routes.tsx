@@ -8,17 +8,25 @@ import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage'
 import { LoginPage } from '@/pages/auth/LoginPage'
 import { RegisterPage } from '@/pages/auth/RegisterPage'
 import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage'
-import { CustomerDetailPage } from '@/pages/customers/CustomerDetailPage'
-import { CustomersPage } from '@/pages/customers/CustomersPage'
 import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
-import { ShipmentDetailPage } from '@/pages/shipments/ShipmentDetailPage'
-import { ShipmentFormPage } from '@/pages/shipments/ShipmentFormPage'
-import { ShipmentsPage } from '@/pages/shipments/ShipmentsPage'
-import { SystemStatusPage } from '@/pages/SystemStatusPage'
-import { TeamPage } from '@/pages/TeamPage'
+import type { Role } from '@/types/auth'
 
 const guest = (element: ReactNode) => <GuestOnly>{element}</GuestOnly>
+const onlyFor = (roles: Role[]) => (
+  <RequireRole roles={roles}>
+    <Outlet />
+  </RequireRole>
+)
+
+// Each work area is a separate JS chunk, loaded when the user opens it.
+const shipments = () => import('@/pages/shipments')
+const warehouse = () => import('@/pages/warehouse')
+const trips = () => import('@/pages/trips')
+const customers = () => import('@/pages/customers')
+const page = <M,>(load: () => Promise<M>, pick: (module: M) => RouteObject['Component']) => ({
+  lazy: async () => ({ Component: pick(await load()) }),
+})
 
 export const routes: RouteObject[] = [
   { path: '/login', element: guest(<LoginPage />) },
@@ -34,22 +42,28 @@ export const routes: RouteObject[] = [
     ),
     children: [
       { index: true, element: <HomePage /> },
-      { path: 'shipments', element: <ShipmentsPage /> },
-      { path: 'shipments/new', element: <ShipmentFormPage /> },
-      { path: 'shipments/:id', element: <ShipmentDetailPage /> },
-      { path: 'shipments/:id/edit', element: <ShipmentFormPage /> },
-      { path: 'customers', element: <CustomersPage /> },
-      { path: 'customers/:id', element: <CustomerDetailPage /> },
+      { path: 'shipments', ...page(shipments, (m) => m.ShipmentsPage) },
+      { path: 'shipments/new', ...page(shipments, (m) => m.ShipmentFormPage) },
+      { path: 'shipments/:id', ...page(shipments, (m) => m.ShipmentDetailPage) },
+      { path: 'shipments/:id/edit', ...page(shipments, (m) => m.ShipmentFormPage) },
+      { path: 'warehouse', ...page(warehouse, (m) => m.WarehousePage) },
+      {
+        path: 'warehouse/locations',
+        element: onlyFor(['OWNER', 'MANAGER']),
+        children: [{ index: true, ...page(warehouse, (m) => m.LocationsPage) }],
+      },
+      { path: 'trips', ...page(trips, (m) => m.TripsPage) },
+      { path: 'trips/new', ...page(trips, (m) => m.TripFormPage) },
+      { path: 'trips/:id', ...page(trips, (m) => m.TripDetailPage) },
+      { path: 'trips/:id/edit', ...page(trips, (m) => m.TripFormPage) },
+      { path: 'customers', ...page(customers, (m) => m.CustomersPage) },
+      { path: 'customers/:id', ...page(customers, (m) => m.CustomerDetailPage) },
       {
         path: 'team',
-        element: (
-          <RequireRole roles={['OWNER', 'MANAGER']}>
-            <Outlet />
-          </RequireRole>
-        ),
-        children: [{ index: true, element: <TeamPage /> }],
+        element: onlyFor(['OWNER', 'MANAGER']),
+        children: [{ index: true, ...page(() => import('@/pages/TeamPage'), (m) => m.TeamPage) }],
       },
-      { path: 'system', element: <SystemStatusPage /> },
+      { path: 'system', ...page(() => import('@/pages/SystemStatusPage'), (m) => m.SystemStatusPage) },
     ],
   },
   { path: '*', element: <NotFoundPage /> },
