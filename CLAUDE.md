@@ -92,7 +92,8 @@ warehouse, trips, documents, tracking, notifications, analytics, billing, audit.
 
 ## Команды
 ```
-cp .env.example .env && docker compose up -d --build   # dev-стек (migrate + bucket автоматически)
+cp .env.example .env && docker compose up -d --build   # dev-стек без OCR (migrate + bucket автоматически)
+docker compose --profile ocr up -d --build             # + ocr-worker (PaddleOCR)
 docker compose exec backend python manage.py createsuperuser
 docker compose exec backend pytest                     # backend-тесты (всегда config.settings.test)
 docker compose exec backend ruff check . && docker compose exec backend ruff format --check .
