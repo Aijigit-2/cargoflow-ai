@@ -1,15 +1,18 @@
-import { Activity, Contact, FileScan, LogOut, Package, Route, Truck, Users, Warehouse } from 'lucide-react'
+import { Activity, BarChart3, Contact, FileScan, LayoutDashboard, LogOut, Package, Route, Truck, Users, Warehouse } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 
 import { useAuth } from '@/features/auth/AuthContext'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { type Role, roleLabels } from '@/types/auth'
 
 const navItems: { to: string; label: string; icon: typeof Activity; roles?: Role[] }[] = [
+  { to: '/', label: 'Обзор', icon: LayoutDashboard },
   { to: '/shipments', label: 'Грузы', icon: Package },
   { to: '/warehouse', label: 'Склад', icon: Warehouse },
   { to: '/trips', label: 'Рейсы', icon: Route },
   { to: '/documents', label: 'Документы', icon: FileScan, roles: ['OWNER', 'MANAGER', 'DISPATCHER'] },
   { to: '/customers', label: 'Клиенты', icon: Contact },
+  { to: '/analytics', label: 'Аналитика', icon: BarChart3, roles: ['OWNER', 'MANAGER'] },
   { to: '/team', label: 'Команда', icon: Users, roles: ['OWNER', 'MANAGER'] },
   { to: '/system', label: 'Статус системы', icon: Activity },
 ]
@@ -56,6 +59,7 @@ export function AppLayout() {
             <NavLink
               key={to}
               to={to}
+              end={to === '/'}
               className={({ isActive }) =>
                 `flex items-center gap-2 rounded-md px-3 py-2 text-sm ${
                   isActive ? 'bg-primary/10 font-medium text-primary' : 'text-muted hover:bg-background'
@@ -68,6 +72,7 @@ export function AppLayout() {
           ))}
         </nav>
         <div className="border-t border-border p-3">
+          <NotificationBell to="/notifications" className="w-full rounded-md px-3 py-2 text-sm text-muted hover:bg-background" />
           <p className="truncate px-3 text-xs text-muted">{user?.email}</p>
           <button
             type="button"

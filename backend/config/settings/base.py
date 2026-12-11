@@ -38,6 +38,8 @@ INSTALLED_APPS = [
     "apps.trips",
     "apps.documents",
     "apps.tracking",
+    "apps.notifications",
+    "apps.analytics",
 ]
 
 MIDDLEWARE = [
@@ -206,6 +208,8 @@ MAILERS = {
         else {},
     }
 }
+# Email copies of notifications (in-app ones are always created).
+NOTIFY_BY_EMAIL = env.bool("NOTIFY_BY_EMAIL", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="CargoFlow AI <no-reply@cargoflow.local>")
 
 # --- Cache (throttling state must be shared between workers) ---

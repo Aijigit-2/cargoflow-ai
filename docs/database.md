@@ -3,7 +3,7 @@
 PostgreSQL 16. Все даты — `timestamptz` (UTC), отображение в `Asia/Bishkek`. Деньги — `numeric(12,2)` + валюта.
 Единицы: размеры **см**, вес **кг**, объём **м³** = Д × Ш × В / 1 000 000, округление half-up до 0,001.
 
-Статус: PHASE 6. Таблицы следующих фаз (склад, рейсы, документы, OCR, трекинг, уведомления, подписки) добавляются по мере работы.
+Статус: PHASE 7. Таблицы следующих фаз (склад, рейсы, документы, OCR, трекинг, уведомления, подписки) добавляются по мере работы.
 
 ## ER-диаграмма
 
@@ -35,6 +35,9 @@ erDiagram
     DOCUMENT ||--o{ EXTRACTED_FIELD : "найденные поля"
     CUSTOMER |o--o{ MEMBERSHIP : "доступ в кабинет (CLIENT)"
     SHIPMENT ||--o{ TRACKING_TOKEN : "публичные ссылки"
+    USER ||--o{ NOTIFICATION : "получает"
+    NOTIFICATION ||--o{ DELIVERY : "email"
+    USER ||--o| NOTIFICATION_PREFERENCE : "настройки"
 
     ORGANIZATION {
         bigint id PK
@@ -66,6 +69,28 @@ erDiagram
         varchar token UK "token_urlsafe(24)"
         bool is_active
         timestamptz revoked_at
+    }
+    NOTIFICATION {
+        bigint id PK
+        bigint organization_id FK
+        bigint recipient_id FK
+        varchar event
+        varchar title
+        varchar body
+        varchar link
+        varchar dedup_key "status-event:<id>"
+        timestamptz read_at
+    }
+    DELIVERY {
+        bigint notification_id FK
+        varchar channel "EMAIL"
+        varchar status "PENDING/SENT/FAILED/SKIPPED"
+        smallint attempts
+        varchar last_error
+    }
+    NOTIFICATION_PREFERENCE {
+        bigint user_id FK
+        bool email_enabled
     }
     INVITATION {
         bigint id PK
@@ -214,6 +239,8 @@ erDiagram
 | membership | UNIQUE (user, organization); CHECK (role = CLIENT и customer задан) или (role ≠ CLIENT и customer пуст) |
 | invitation | UNIQUE (organization, email) WHERE открыто; тот же CHECK для customer |
 | membership, invitation → customer | `CASCADE` |
+| notification | **UNIQUE (recipient, dedup_key)** — одно уведомление на событие; индекс (recipient, read_at, created_at) |
+| delivery | UNIQUE (notification, channel); CHECK status = SENT → sent_at задан |
 | tracking_token | UNIQUE token; **UNIQUE (shipment) WHERE is_active** — одна действующая ссылка на груз |
 | counter | UNIQUE (organization, key); инкремент под `SELECT … FOR UPDATE` |
 | shipment | UNIQUE tracking_number (глобально); UNIQUE (organization, internal_number); CHECK weight ≥ 0, pieces ≥ 1, price ≥ 0, размеры > 0 |

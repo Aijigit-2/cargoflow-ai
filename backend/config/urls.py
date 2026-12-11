@@ -16,6 +16,8 @@ api_v1 = [
     path("documents/", include("apps.documents.urls")),
     path("portal/", include(tracking_urls.portal_urlpatterns)),
     path("tracking/", include(tracking_urls.public_urlpatterns)),
+    path("notifications/", include("apps.notifications.urls")),
+    path("analytics/", include("apps.analytics.urls")),
 ]
 
 urlpatterns = [
